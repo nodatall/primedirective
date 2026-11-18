@@ -25,7 +25,7 @@ Treat each group in steps 3 and 4 as a batch. Apply the acceptance checks in ste
 
 - [x] Finish the Review Plan trim with extra checks for legacy routing and Deliver's `--fast` and `--no-artifacts` modes.
 - [x] Evaluate narrower reads in Deliver, Review Chain, Repo Sweep, and Merge Review. Keep the changes that preserve required review and closeout checks and save tokens.
-- [ ] Trim templates and optional references in Plan to Goal, Plan Refine, First Principles Mode, and Deep Research Prompt. Verify that each workflow still routes to the right next step and produces its required output.
+- [x] Evaluate narrower templates and optional reads in Plan to Goal, Plan Refine, First Principles Mode, and Deep Research Prompt. Keep the changes that save tokens and preserve routing and required outputs.
 
 ### 4. Finish the remaining skills
 
