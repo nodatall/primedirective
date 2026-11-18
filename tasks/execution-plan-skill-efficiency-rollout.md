@@ -11,7 +11,7 @@ Keep the remaining skills' commands, flags, model routing, approval boundaries, 
 ### 1. Freeze the baseline
 
 - [x] Save the unchanged 21-skill package as the baseline. Record what the retained skills and their workers read and where they repeat work. Freeze normal, failure or stop, and neighboring routing cases before editing. Keep a case out of tuning for each changed shared workflow.
-- [ ] Verify the pilot's measurement method on a run without workers, a run with nested workers, and an interrupted run with a retry. Check that it counts work before and after the interruption and returns an inconclusive result when required usage is missing. Match settings, tools, and starting state in both arms. Record parent and worker input and output tokens, cached input, time, retries, and timeouts.
+- [x] Verify the pilot's measurement method on a run without workers, a run with nested workers, and an interrupted run with a retry. Check that it counts work before and after the interruption and returns an inconclusive result when required usage is missing. Match settings, tools, and starting state in both arms. Record parent and worker input and output tokens, cached input, time, retries, and timeouts.
 
 ### 2. Retire the two unused skills
 
