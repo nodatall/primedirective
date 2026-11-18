@@ -68,7 +68,7 @@ Out of scope:
 Route out-of-scope work:
 
 - Use `$repo-sweep` for broad repository audit, production readiness, security/config/API-surface review, or larger redesign findings.
-- Use `$create-architecture` or normal planning workflows for table splits, ownership changes, denormalized read models, partitioning strategy, or other major boundary changes.
+- Use normal planning with the shared architecture guidance for table splits, ownership changes, denormalized read models, partitioning strategy, or other major boundary changes.
 
 ## Safety Rules
 

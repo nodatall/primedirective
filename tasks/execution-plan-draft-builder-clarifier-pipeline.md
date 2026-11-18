@@ -19,7 +19,7 @@ When asked to implement this doc, load the `$deliver` skill, use this file as th
 - Simple work must stay simple. A short transcription cleanup or local edit should not automatically launch agents. Parallel direction search is reserved for substantial draft-building work with genuinely competing supported centers.
 - Clarifier's current custom hook counts two named worker launches and blocks completion based on response headings. The new design removes that semantic stop gate instead of replacing it with another heuristic quality gate.
 - The baseline behavior, evaluator, and scenario contract must be frozen before either skill contract changes. Draft Builder has no same-skill baseline, so its evidence must distinguish matched Clarifier regression, legacy-route migration, and candidate-only routing and contract checks for both writing skills.
-- This repository does not yet have `docs/ARCHITECTURE.md`. The implementation must add a narrowly scoped architecture record for the writing-skill boundary, dispatch, validation, packaging, and installation flow before or alongside the boundary change.
+- Add the writing-skill boundary, dispatch, validation, packaging, and installation flow to `docs/ARCHITECTURE.md` before or alongside the boundary change.
 - Keep fidelity rules local to Draft Builder and Clarifier in this change. Do not create a shared writing reference; record any demonstrated duplication as follow-up work.
 - The unrelated Deliver-eval worktree state recorded in `tasks/tmp/finalization-baseline-draft-builder-clarifier-pipeline.status` is outside this plan and must remain untouched.
 
@@ -38,7 +38,7 @@ When asked to implement this doc, load the `$deliver` skill, use this file as th
 
 ### 1. Record the writing-skill boundaries and routing
 
-- [ ] Use `$create-architecture` to create a narrowly scoped `docs/ARCHITECTURE.md` covering the writing-skill boundary graph, dispatch mechanism, validation ownership, packaging, and installation flow. Do not turn this change into a general repository-architecture rewrite.
+- [ ] Use the [shared architecture guidance](../skills/shared/references/architecture/architecture-guidance.md) to record the writing-skill boundary graph, dispatch mechanism, validation ownership, packaging, and installation flow in `docs/ARCHITECTURE.md`. Do not turn this change into a general repository-architecture rewrite.
 - [ ] Record the governing rule: Draft Builder owns synthesis or fundamental reconception into a new coherent draft; Clarifier owns critique and bounded editing of supplied language while preserving the text's current communicative job.
 - [ ] Add precedence examples: notes or fragments requesting feedback or a local edit route to Clarifier; the same material requesting coherent prose routes to Draft Builder; an existing draft requesting a new thesis, audience, scope, or fundamental angle and a new draft routes to Draft Builder; partial prose mixed with fragments follows the requested transformation.
 - [ ] State that Clarifier may identify a need for reconception but recommends Draft Builder instead of silently performing broad ideation. Pure brainstorming, research, or strategy with no requested prose belongs to neither writing skill.

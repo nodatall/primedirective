@@ -72,7 +72,7 @@ Out of scope:
 
 Route out-of-scope work:
 
-- Use normal debugging or `$bootstrap-repo-rules` when the repo lacks a basic validation surface or tests currently fail for functional reasons.
+- Use normal planning to establish stack-appropriate local checks and CI when the repo lacks a basic validation surface. Use normal debugging when tests fail for functional reasons.
 - Use `$backend-optimizer` for backend/database runtime or query performance.
 - Use `$page-speed-optimizer` for browser-perceived application speed.
 - Use `$repo-sweep` for broad repository audit, production readiness, security/config/API-surface review, or larger redesign findings.

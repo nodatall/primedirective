@@ -95,7 +95,7 @@ See `skills/shared/references/execution/task-management.md` for execution workfl
 20. If the finalized PRD or TDD show missing validation tooling that the plan depends on, add explicit early tasks for that bootstrap work: config files, scripts or task-runner entries, CI wiring, and hook integration where appropriate.
 21. When validation tooling bootstrap is in scope, make later feature tasks depend on the new commands instead of pretending those commands already existed.
 22. Prefer repo-native enforcement in `verify` steps. Use the repo's real lint, format-check, typecheck, test, or build commands when they exist; if they do not exist yet, make the bootstrap task introduce them first.
-23. When that bootstrap is first-time repo setup, call out that the bootstrap task is executable via `$bootstrap-repo-rules [--with-hooks]`.
+23. For first-time validation, choose stack-appropriate local checks and CI wiring. Verify them before any task that depends on them.
 24. If `--deep-research` is active, use the Finding-to-Artifact Delta and durable TDD research-backed rationale to fold adopted implementation-impact findings into task ordering, task text, `verify`, and `done_when`.
 25. If an adopted research finding has implementation impact but should not become a task, it must already be explicitly deferred or marked as a non-goal in PRD/TDD before task generation. Do not silently drop adopted findings as decorative evidence.
 26. If `$plan-and-execute --pro-analysis` is active, use the Pro findings ledger and artifact delta to fold adopted implementation-impact findings into task ordering, task text, `verify`, and `done_when`.

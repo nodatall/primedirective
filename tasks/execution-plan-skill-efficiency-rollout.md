@@ -15,7 +15,7 @@ Keep the remaining skills' commands, flags, model routing, approval boundaries, 
 
 ### 2. Retire the two unused skills
 
-- [ ] Route architecture and first-time validation work through normal planning. Keep the shared architecture guidance and existing architecture checks. Update live callers and the active writing-skills plan so none require either retired command.
+- [x] Route architecture and first-time validation work through normal planning. Keep the shared architecture guidance and existing architecture checks. Update live callers and the active writing-skills plan so none require either retired command.
 - [ ] Remove both skill packages, their catalog and README entries, and any bootstrap-only references with no remaining callers. Update the validator to keep checking the surviving architecture rules.
 - [ ] Verify fresh and repeat installs. Confirm Prime Directive exposes only the 19 retained skills in Codex and Claude. Remove only stale links owned by this repo, preserving user-owned paths. Check the replacement paths for boundary changes and first-time validation, then freeze the retirement-only package as the new token baseline.
 
