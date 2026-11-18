@@ -31,7 +31,7 @@ Supported modifiers:
 Load references by path, not all up front:
 
 - Always load `skills/shared/references/review/review-protocol.md`, `skills/shared/references/review/review-calibration.md`, `skills/shared/references/review/finding-disposition.md`, `skills/shared/references/architecture/architecture-guidance.md`, `skills/first-principles-mode/references/analysis-rubric.md`, and `skills/shared/references/reasoning-budget.md`.
-- `skills/shared/references/review/swarm-lanes.md` and `skills/repo-sweep/references/nitpick-depth.md` when `--swarm` is present
+- `skills/shared/references/review/swarm-lanes.md` when `--swarm` is present. Give each worker the shared read-only and output rules, its assigned lane excerpt, and relevant repo evidence and paths. Only the maintainability lane needs `skills/repo-sweep/references/nitpick-depth.md`; the parent uses it to verify and synthesize those findings.
 - `skills/shared/references/review/dep-audit-checklist.md` when `--dep-scan` is present
 - `skills/shared/references/analysis/pro-browser-analysis.md` when `--pro-analysis` is present
 - `skills/repo-sweep/references/high-risk-checks.md` for API, config, security, destructive-path, and runtime-probe checks
