@@ -39,6 +39,8 @@ In the delivery and review batch, the [Repo Sweep comparison](skill-review-repo-
 
 The planning and analysis batch retained all four contracts. [Plan to Goal](skill-review-plan-to-goal-deliver-skill-efficiency-rollout.md) widened scope and used more tokens in the working-verifier supplement. [Plan Refine](skill-review-plan-refine-deliver-skill-efficiency-rollout.md) saved tokens at the missing-artifact stop, but a held-out reviewer read history outside its frozen fixture. [First Principles Mode](skill-review-first-principles-mode-deliver-skill-efficiency-rollout.md) still read the pivot early and used more tokens. [Deep Research Prompt](skill-review-deep-research-prompt-deliver-skill-efficiency-rollout.md) omitted discovery sources for a negligible saving. The 19-skill source package remained byte-identical.
 
+The optimizer batch retained [Backend Optimizer](skill-review-backend-optimizer-deliver-skill-efficiency-rollout.md), [Page Speed Optimizer](skill-review-page-speed-optimizer-deliver-skill-efficiency-rollout.md), and [Test Suite Optimizer](skill-review-test-suite-optimizer-deliver-skill-efficiency-rollout.md). The shorter report reads worked as designed. The candidate Backend and Page Speed replays persisted blocked states that contradicted their completed proof. The Test Suite candidate weakened its repair ledger and stop evidence. The variants used bounded evidence replays rather than live performance or deployed Goal runs. The 19-skill source package remained byte-identical.
+
 ## Candidate changes and representative checks
 
 | Skill | Candidate change | Behavior to exercise |
