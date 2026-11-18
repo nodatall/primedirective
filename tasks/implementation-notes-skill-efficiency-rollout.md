@@ -41,6 +41,8 @@ The planning and analysis batch retained all four contracts. [Plan to Goal](skil
 
 The optimizer batch retained [Backend Optimizer](skill-review-backend-optimizer-deliver-skill-efficiency-rollout.md), [Page Speed Optimizer](skill-review-page-speed-optimizer-deliver-skill-efficiency-rollout.md), and [Test Suite Optimizer](skill-review-test-suite-optimizer-deliver-skill-efficiency-rollout.md). The shorter report reads worked as designed. The candidate Backend and Page Speed replays persisted blocked states that contradicted their completed proof. The Test Suite candidate weakened its repair ledger and stop evidence. The variants used bounded evidence replays rather than live performance or deployed Goal runs. The 19-skill source package remained byte-identical.
 
+The writing and delegation batch retained all three contracts. [Clarifier](skill-review-clarifier-deliver-skill-efficiency-rollout.md) preserved writing quality and the required worker receipts in a controlled hook replay, with no measured token reduction. [Plain Language](skill-review-plain-language-deliver-skill-efficiency-rollout.md) broadened a technical claim in the reserved rewrite. [Orchestrator](skill-review-orchestrator-deliver-skill-efficiency-rollout.md) produced a tighter recovery brief, but the original savings did not repeat and the retry's baseline called preflight outside the frozen package. None met both acceptance gates.
+
 ## Candidate changes and representative checks
 
 | Skill | Candidate change | Behavior to exercise |

@@ -30,7 +30,7 @@ Treat each group in steps 3 and 4 as a batch. Apply the acceptance checks in ste
 ### 4. Finish the remaining skills
 
 - [x] Evaluate shorter workflow instructions in Backend Optimizer, Page Speed Optimizer, and Test Suite Optimizer. Keep each skill's own evidence requirements and check both report-only and repair paths.
-- [ ] Trim repeated instructions and worker briefs in Clarifier, Plain Language, and Orchestrator. Check that the results preserve meaning, respect the requested scope, and handle worker failures where applicable.
+- [x] Evaluate shorter instructions and worker briefs in Clarifier, Plain Language, and Orchestrator. Check that the results preserve meaning, respect the requested scope, and handle worker failures where applicable.
 - [ ] Reuse existing Git checks when they replace repeated work in Commit and Push, Ship Branch, and Cleanup Merged Branches. Verify real stop and cleanup behavior in disposable repos.
 - [ ] Trim Skill Review's required reading and verify savings on ordinary review. When the requested review already asks about efficiency, use its existing A/B report to record verified token usage after the blind quality verdict.
 
