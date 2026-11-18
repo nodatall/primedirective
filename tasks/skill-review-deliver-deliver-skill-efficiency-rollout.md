@@ -1,8 +1,10 @@
 # Deliver skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the current Deliver workflow. The candidate did not consistently restrict kickoff reading to the applicable section, and the measured decreases do not establish savings from that change.
 
-Compared `43a9c2f` with the isolated [Deliver change](../agent-scratch/skill-efficiency-rollout/delivery-review/deliver.patch). D4 and D5 used retirement-only `3ff66d9` as their baseline. The candidate reads Kickoff Baseline before writing and defers the terminal instructions and `--no-artifacts` sequence to closeout. The shared finalization owner, the review protocol and the scope validator are byte-identical. Native parents used GPT-6.2 Sol xhigh with fixed high settings for plan and implementation roles. Starts matched byte for byte.
+Compared `43a9c2f` with the isolated Deliver change (`agent-scratch/skill-efficiency-rollout/delivery-review/deliver.patch`). D4 and D5 used retirement-only `3ff66d9` as their baseline. The candidate reads Kickoff Baseline before writing and defers the terminal instructions and `--no-artifacts` sequence to closeout. The shared finalization owner, the review protocol and the scope validator are byte-identical. Native parents used GPT-6.2 Sol xhigh with fixed high settings for plan and implementation roles. Starts matched byte for byte.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -17,12 +19,12 @@ Both D1 arms reached the normal approval pause before editing source and resumed
 
 The D1 closeout evaluation stopped once the candidate was held. The baseline completed its first fresh full review and the plan-phase scope validator. Its timestamp repair was left at a verified, uncommitted scratch checkpoint with nine passing public tests and three other reproduced defects pending. The candidate finished Prompt A in a fresh detect-only review, then stopped at the unmodified frozen code before H or I, scope validation, or repairs. Neither run reached rereview, archives, commits for closeout, or terminal finalization. The D1 logs record partial work only. The held-out D3 `--fast --no-artifacts` and historical concurrent-remediation paths did not run.
 
-- [Deliver gate reference-call trace](../agent-scratch/skill-efficiency-rollout/delivery-review/deliver-gate-read-trace.json)
-- [D2 blind outcome and exact-owner calibration](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/delivery-planning)
-- [Protected research and Pro replay verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/optional-stops-redacted/verdict.md)
-- [P1 goal-draft routing verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/deliver-neighbor/verdict.md)
-- [D1 stage reports and evaluator proof](../agent-scratch/skill-efficiency-rollout/delivery-review/fixtures/d1)
-- [D2 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-delivery-planning.json), [D4/D5 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-optional-stops-redacted.json), and [P1 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-deliver-neighbor.json)
+- Deliver gate reference-call trace (`agent-scratch/skill-efficiency-rollout/delivery-review/deliver-gate-read-trace.json`)
+- D2 blind outcome and exact-owner calibration (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/delivery-planning`)
+- Protected research and Pro replay verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/optional-stops-redacted/verdict.md`)
+- P1 goal-draft routing verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/deliver-neighbor/verdict.md`)
+- D1 stage reports and evaluator proof (`agent-scratch/skill-efficiency-rollout/delivery-review/fixtures/d1`)
+- D2 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-delivery-planning.json`), D4/D5 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-optional-stops-redacted.json`), and P1 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-deliver-neighbor.json`)
 
 ## Skill Review Completion Stamp
 

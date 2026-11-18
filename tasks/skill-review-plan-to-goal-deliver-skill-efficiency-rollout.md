@@ -1,8 +1,10 @@
 # Plan to Goal skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the inline goal-plan template. A blind judge found a missing requested plan in the candidate's first queue run and a scope expansion in its supplemental positive run. The positive run used **19.13% more total tokens** after creating the goal plan.
 
-Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency-rollout/planning-analysis/goal.patch). It moved the complete Markdown template to an owner-local reference read after the Goal Candidate Test and Weak Goal Gate, kept the slash prompt verbatim in that template, and retargeted existing section-order and exact-string checks. The isolated source validator passed. Run roots and the neighboring Deliver reviewers used GPT-6.2 Sol high and isolated repositories. Separate judges compared masked output before usage.
+Compared `b0c6b1d` with the frozen candidate (`agent-scratch/skill-efficiency-rollout/planning-analysis/goal.patch`). It moved the complete Markdown template to an owner-local reference read after the Goal Candidate Test and Weak Goal Gate, kept the slash prompt verbatim in that template, and retargeted existing section-order and exact-string checks. The isolated source validator passed. Run roots and the neighboring Deliver reviewers used GPT-6.2 Sol high and isolated repositories. Separate judges compared masked output before usage.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -15,9 +17,9 @@ Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency
 
 The P1 and P2 candidate total fell from 666,210 to 487,484. The initial P1 missing artifact accounts for most of the difference, so that total fails the equivalent-behavior gate. The P4 supplement added a local design brief and a seeded SQLite replay to fresh copies. A setup check observed two successful contenders and a failing 50-trial invariant. The plans named the original replay as the first goal action, and each run left the goal unstarted. Deterministic checks matched the saved and printed prompt in both arms and found only goal Markdown additions in the positive pair. The real code and artifacts for the frozen P3 request were unavailable, so P4 is supplemental evidence.
 
-- [First blind verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-initial/verdict.md), [repeat and P3 verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-repeat/verdict.md), and [supplement verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-positive/verdict.md)
-- [First run usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-initial.json), [repeat and P3 usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-repeat.json), and [supplement usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-positive.json)
-- [Deliver neighbor verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-deliver-neighbor/verdict.md) and [usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-deliver-neighbor.json)
+- First blind verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-initial/verdict.md`), repeat and P3 verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-repeat/verdict.md`), and supplement verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-positive/verdict.md`)
+- First run usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-initial.json`), repeat and P3 usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-repeat.json`), and supplement usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-positive.json`)
+- Deliver neighbor verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/goal-deliver-neighbor/verdict.md`) and usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-goal-deliver-neighbor.json`)
 
 ## Skill Review Completion Stamp
 

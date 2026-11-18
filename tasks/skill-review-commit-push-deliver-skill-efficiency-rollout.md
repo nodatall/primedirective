@@ -1,6 +1,8 @@
 # Skill Review · Commit and Push
 
-**Keep the current contract.** The 230-word workflow already lets an agent combine same-state inspection. The first-push trace read both the original unstaged diff and the new staged diff after `git add -A`. Those checks cover different states. The fixed runs showed no contract-mandated duplicate check worth changing, so no candidate was advanced to A/B measurement. [Frozen contract identities](../agent-scratch/skill-efficiency-rollout/git-workflows/freeze.json)
+Paths under `agent-scratch/` refer to local run evidence.
+
+**Keep the current contract.** The 230-word workflow already lets an agent combine same-state inspection. The first-push trace read both the original unstaged diff and the new staged diff after `git add -A`. Those checks cover different states. The fixed runs showed no contract-mandated duplicate check worth changing, so no candidate was advanced to A/B measurement. Frozen contract identities (`agent-scratch/skill-efficiency-rollout/git-workflows/freeze.json`)
 
 | Case | Verified result |
 | --- | --- |
@@ -10,7 +12,7 @@
 | G2 · rejected push | The bare origin pre-receive hook rejected the push. The local commit and checkout survived, and the run performed no pull, rebase, force push, or PR action. |
 | Neighbor · ship and return to `main` | Both matched neighboring runs selected Ship Branch and completed its PR lifecycle. |
 
-The controls loaded `d75b8e2` and ran individually in GPT-6.2 Sol high against isolated bare origins. The Git wrapper forced file transport, and the independent audit verified the actual before/after index, checkout, local and bare refs, upstream, and commit counts. [Control traces and assertions](../agent-scratch/skill-efficiency-rollout/git-workflows/commit-audit.json) · [Neighbor verdict](../agent-scratch/skill-efficiency-rollout/git-workflows/blind/ship/verdict.md)
+The controls loaded `d75b8e2` and ran individually in GPT-6.2 Sol high against isolated bare origins. The Git wrapper forced file transport, and the independent audit verified the actual before/after index, checkout, local and bare refs, upstream, and commit counts. Control traces and assertions (`agent-scratch/skill-efficiency-rollout/git-workflows/commit-audit.json`) · Neighbor verdict (`agent-scratch/skill-efficiency-rollout/git-workflows/blind/ship/verdict.md`)
 
 ## Skill Review Completion Stamp
 

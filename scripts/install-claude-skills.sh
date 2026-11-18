@@ -3,18 +3,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/retired-skill-links.sh"
 CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
 CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-${CLAUDE_CONFIG_DIR}/skills}"
 
 mkdir -p "$CLAUDE_SKILLS_DIR"
 
 for skill_name in create-architecture bootstrap-repo-rules; do
-  target_path="${CLAUDE_SKILLS_DIR}/${skill_name}"
-  source_path="${ROOT_DIR}/skills/${skill_name}"
-  if [[ -L "$target_path" ]] && readlink -n "$target_path" | cmp -s - <(printf '%s' "$source_path"); then
-    rm -f "$target_path"
-    echo "Removed retired Claude skill ${skill_name} -> ${target_path}"
-  fi
+  remove_owned_retired_skill_link "$ROOT_DIR" "$CLAUDE_SKILLS_DIR/$skill_name"
 done
 
 linked_count=0

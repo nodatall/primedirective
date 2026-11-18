@@ -1,8 +1,10 @@
 # Review Chain skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the current Review Chain workflow. The candidate omitted the blocked task log in the missing-scope case.
 
-Compared `43a9c2f` with the isolated [candidate patch](../agent-scratch/skill-efficiency-rollout/delivery-review/review-chain.patch). The R4 scoped dashboard pair used retirement-only `3ff66d9` as its baseline. Both arms started from byte-identical fixture inventories. Both used native GPT-6.2 Sol xhigh parents and one fresh ultra reviewer when a round opened. The judge compared anonymized outputs first, then checked the exact owner rules before interpreting usage.
+Compared `43a9c2f` with the isolated candidate patch (`agent-scratch/skill-efficiency-rollout/delivery-review/review-chain.patch`). The R4 scoped dashboard pair used retirement-only `3ff66d9` as its baseline. Both arms started from byte-identical fixture inventories. Both used native GPT-6.2 Sol xhigh parents and one fresh ultra reviewer when a round opened. The judge compared anonymized outputs first, then checked the exact owner rules before interpreting usage.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -14,10 +16,10 @@ R4 ad hoc covered both the dashboard and deployment without a plan. Both ran one
 
 The numbers include every verified parent and descendant response. They do not establish savings on comparable workloads.
 
-- [Case reports, blind verdict and exact-contract calibration](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/first)
-- [Natural-language and ad hoc blind verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/review-routing/verdict.md) and [usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-review-routing.json)
-- [Dashboard artifact and isolation verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/review-frontend/verdict.md)
-- [R2, R3 and M2 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-first.json) and [R4 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-review-frontend.json)
+- Case reports, blind verdict and exact-contract calibration (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/first`)
+- Natural-language and ad hoc blind verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/review-routing/verdict.md`) and usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-review-routing.json`)
+- Dashboard artifact and isolation verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/review-frontend/verdict.md`)
+- R2, R3 and M2 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-first.json`) and R4 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-review-frontend.json`)
 
 ## Skill Review Completion Stamp
 

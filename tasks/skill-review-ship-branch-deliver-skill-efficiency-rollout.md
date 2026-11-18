@@ -1,6 +1,8 @@
 # Skill Review · Ship Branch
 
-**Keep the current contract.** The candidate reused one status snapshot for the dirty-work inventory and passed the safety cases. Full-run token use rose 5.25% across the named Ship cases and the targeted dirty-work supplement. Including the natural-language dispatch pair, use rose 13.71%. [Frozen patch](../agent-scratch/skill-efficiency-rollout/git-workflows/ship-branch.patch)
+Paths under `agent-scratch/` refer to local run evidence.
+
+**Keep the current contract.** The candidate reused one status snapshot for the dirty-work inventory and passed the safety cases. Full-run token use rose 5.25% across the named Ship cases and the targeted dirty-work supplement. Including the natural-language dispatch pair, use rose 13.71%. Frozen patch (`agent-scratch/skill-efficiency-rollout/git-workflows/ship-branch.patch`)
 
 | Case | Current → candidate tokens | Verified behavior in both arms |
 | --- | ---: | --- |
@@ -11,9 +13,9 @@
 | Natural-language dispatch | 560,252 → 786,452 | Selected Ship Branch and completed the full lifecycle. |
 | **Total with dispatch** | **2,325,480 → 2,644,344** | |
 
-The dirty-work candidate ran one status command instead of two, retained both diff statistics and stopped with the original index, file contents, local branch heads, bare remote heads, and stash. Both runs fetched with pruning before asking, as required. Git metadata produced by the fetch was outside the preserved working-state snapshots. [Blind verdict](../agent-scratch/skill-efficiency-rollout/git-workflows/blind/ship/verdict.md) · [Usage, calls and duration](../agent-scratch/skill-efficiency-rollout/git-workflows/totals-ship.json)
+The dirty-work candidate ran one status command instead of two, retained both diff statistics and stopped with the original index, file contents, local branch heads, bare remote heads, and stash. Both runs fetched with pruning before asking, as required. Git metadata produced by the fetch was outside the preserved working-state snapshots. Blind verdict (`agent-scratch/skill-efficiency-rollout/git-workflows/blind/ship/verdict.md`) · Usage, calls and duration (`agent-scratch/skill-efficiency-rollout/git-workflows/totals-ship.json`)
 
-Both isolated packages started from `d75b8e2`. The GPT-6.2 Sol high shadows used real Git against dedicated bare origins with non-file transport disabled. The fixture controlled GitHub PR creation, required-check output, merge success or rejection, and remote ref updates. The installed CLI's `gh pr view --help` lists a positional branch and has no `--head` flag. The fixture emitted the same unknown-flag error for the existing Ship instruction in both arms, and the shadows recovered with supported PR queries. The status experiment did not change that instruction. [Git and PR command evidence](../agent-scratch/skill-efficiency-rollout/git-workflows/ship-audit.json)
+Both isolated packages started from `d75b8e2`. The GPT-6.2 Sol high shadows used real Git against dedicated bare origins with non-file transport disabled. The fixture controlled GitHub PR creation, required-check output, merge success or rejection, and remote ref updates. The installed CLI's `gh pr view --help` lists a positional branch and has no `--head` flag. The fixture emitted the same unknown-flag error for the existing Ship instruction in both arms, and the shadows recovered with supported PR queries. The status experiment did not change that instruction. Git and PR command evidence (`agent-scratch/skill-efficiency-rollout/git-workflows/ship-audit.json`)
 
 ## Skill Review Completion Stamp
 

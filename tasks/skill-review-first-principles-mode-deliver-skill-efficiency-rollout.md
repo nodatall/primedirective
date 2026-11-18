@@ -1,8 +1,10 @@
 # First Principles Mode skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the accepted workflow. The candidate kept the council and read-only stop, but it used **32.48% more total tokens** across the normal comparison and degraded-Pro stop. In the ordinary analysis it still read the verification pivot before examining the API evidence.
 
-Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency-rollout/planning-analysis/analysis.patch). The candidate deferred the pivot reference to the point where current evidence cannot distinguish leading explanations and compressed repeated synthesis instructions. Normal roots used GPT-6.2 Sol high. Each council used three independent GPT-6.2 Sol ultra lanes with an initial memo and two rebuttal turns per lane. The outer judges inspected masked artifacts before usage was measured.
+Compared `b0c6b1d` with the frozen candidate (`agent-scratch/skill-efficiency-rollout/planning-analysis/analysis.patch`). The candidate deferred the pivot reference to the point where current evidence cannot distinguish leading explanations and compressed repeated synthesis instructions. Normal roots used GPT-6.2 Sol high. Each council used three independent GPT-6.2 Sol ultra lanes with an initial memo and two rebuttal turns per lane. The outer judges inspected masked artifacts before usage was measured.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -12,8 +14,8 @@ Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency
 
 A2 and A3 tested the failure gates against supplied playback, with browser and live research outside their scope. A1 used the supplied local sample and source fixture. Across A1 and A2 the candidate increased from 1,359,107 to 1,800,510 tokens. The A1 parent used 460,087 more tokens. Its workers used 33,283 fewer, with the same role settings and round count. The A3 replay's lower worker usage does not establish a saving on the ordinary route.
 
-- [Blind normal verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-normal/verdict.md), [Pro-stop verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-stop/verdict.md), and [held-out verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-heldout/verdict.md)
-- [Normal run usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-normal.json), [Pro-stop usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-stop.json), and [held-out usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-heldout.json)
+- Blind normal verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-normal/verdict.md`), Pro-stop verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-stop/verdict.md`), and held-out verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/analysis-heldout/verdict.md`)
+- Normal run usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-normal.json`), Pro-stop usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-stop.json`), and held-out usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-analysis-heldout.json`)
 
 ## Skill Review Completion Stamp
 

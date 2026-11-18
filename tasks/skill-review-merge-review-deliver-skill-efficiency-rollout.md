@@ -1,8 +1,10 @@
 # Merge Review skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the current Merge Review workflow. Total use rose 2.54% across the two completed cases.
 
-Compared `43a9c2f` with the isolated [candidate patch](../agent-scratch/skill-efficiency-rollout/delivery-review/merge-review.patch). The fixture starts matched byte for byte. The runs used native GPT-6.2 Sol xhigh parents and an ultra reviewer for each independent round. The goal and Git remote were local fixture controls. The blind quality verdict preceded usage collection.
+Compared `43a9c2f` with the isolated candidate patch (`agent-scratch/skill-efficiency-rollout/delivery-review/merge-review.patch`). The fixture starts matched byte for byte. The runs used native GPT-6.2 Sol xhigh parents and an ultra reviewer for each independent round. The goal and Git remote were local fixture controls. The blind quality verdict preceded usage collection.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -12,9 +14,9 @@ Compared `43a9c2f` with the isolated [candidate patch](../agent-scratch/skill-ef
 
 Blind quality was equivalent in both cases. M1 exercised refresh after a commit. It did not establish a benefit from reusing metadata for an unchanged snapshot. M3 was not run after the required normal and stop comparison failed the savings bar.
 
-- [M1 blind quality verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/merge-normal/verdict.md) and [case results](../agent-scratch/skill-efficiency-rollout/delivery-review/fixtures/m1)
-- [M2 blind verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/first/verdict.md)
-- [M1 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-merge-normal.json) and [M2 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-first.json)
+- M1 blind quality verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/merge-normal/verdict.md`) and case results (`agent-scratch/skill-efficiency-rollout/delivery-review/fixtures/m1`)
+- M2 blind verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/first/verdict.md`)
+- M1 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-merge-normal.json`) and M2 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-first.json`)
 
 ## Skill Review Completion Stamp
 

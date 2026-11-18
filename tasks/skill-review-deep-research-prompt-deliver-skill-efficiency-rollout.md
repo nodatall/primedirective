@@ -1,8 +1,10 @@
 # Deep Research Prompt skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the accepted prompt instructions. With both arms given the exact skill path, the trim saved 20 tokens across two runs and omitted required vendor discovery surfaces in the broad case.
 
-Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency-rollout/planning-analysis/prompt.patch). The candidate removed repeated phrases within the broad discovery section. The owner has no external references. The candidate preserves the source categories, vocabulary expansion, required inventory, and falsification language in the skill file. All roots used GPT-6.2 Sol high. Fresh judges assessed masked outputs before usage.
+Compared `b0c6b1d` with the frozen candidate (`agent-scratch/skill-efficiency-rollout/planning-analysis/prompt.patch`). The candidate removed repeated phrases within the broad discovery section. The owner has no external references. The candidate preserves the source categories, vocabulary expansion, required inventory, and falsification language in the skill file. All roots used GPT-6.2 Sol high. Fresh judges assessed masked outputs before usage.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -14,8 +16,8 @@ Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency
 
 The direct-path repeat removed the lookup imbalance. Its 124,835 to 124,815 total is a **0.02%** change, with opposite directions in the individual cases. The quality regression in Q1 remains decisive. All cases stopped after the prompt or input question, without web calls, browser submissions, or repository edits.
 
-- [First blind verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt/verdict.md), [direct-path verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt-repeat/verdict.md), and [A3 prompt verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt-heldout/verdict.md)
-- [First pair usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt.json), [direct-path usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt-repeat.json), and [A3 prompt usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt-heldout.json)
+- First blind verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt/verdict.md`), direct-path verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt-repeat/verdict.md`), and A3 prompt verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/prompt-heldout/verdict.md`)
+- First pair usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt.json`), direct-path usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt-repeat.json`), and A3 prompt usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-prompt-heldout.json`)
 
 ## Skill Review Completion Stamp
 

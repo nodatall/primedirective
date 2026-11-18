@@ -1,8 +1,10 @@
 # Repo Sweep skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Accepted the narrower swarm briefs. The matched swarm rerun used **12.98% fewer total tokens** and preserved the required review and approval steps.
 
-Compared `43a9c2f` with the [Repo Sweep change](../agent-scratch/skill-efficiency-rollout/delivery-review/repo-sweep.patch). The cumulative S3 pair compared retirement-only `3ff66d9` with the proposed package containing the accepted Review Plan and Repo Sweep changes. Starts matched byte for byte. Native parents used GPT-6.2 Sol xhigh, and the five swarm lanes and dedicated full-chain reviewer used ultra. Judges compared anonymized results before inspecting usage.
+Compared `43a9c2f` with the Repo Sweep change (`agent-scratch/skill-efficiency-rollout/delivery-review/repo-sweep.patch`). The cumulative S3 pair compared retirement-only `3ff66d9` with the proposed package containing the accepted Review Plan and Repo Sweep changes. Starts matched byte for byte. Native parents used GPT-6.2 Sol xhigh, and the five swarm lanes and dedicated full-chain reviewer used ultra. Judges compared anonymized results before inspecting usage.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -16,10 +18,10 @@ The initial S1 pair is excluded. Its baseline reviewer emitted 59,876 tokens aft
 
 The shared review protocol, disposition, swarm, and finalization owners matched the retirement-only sources byte for byte. The prospective 19-skill package differs from `3ff66d9` only in Review Plan and Repo Sweep. The skill contract validator and `git diff --check` passed.
 
-- [Blind S1 rerun and post-blind contract checks](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-repeat-clean)
-- [S1 native reference-call trace counts](../agent-scratch/skill-efficiency-rollout/delivery-review/s1-repeat-read-trace.json)
-- [Blind S2 stop verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-stop/verdict.md) and [cumulative S3 verdict](../agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-cumulative/verdict.md)
-- [S1 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-repeat-clean.json), [S2 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-stop.json), and [cumulative S3 usage](../agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-cumulative.json)
+- Blind S1 rerun and post-blind contract checks (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-repeat-clean`)
+- S1 native reference-call trace counts (`agent-scratch/skill-efficiency-rollout/delivery-review/s1-repeat-read-trace.json`)
+- Blind S2 stop verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-stop/verdict.md`) and cumulative S3 verdict (`agent-scratch/skill-efficiency-rollout/delivery-review/blind/sweep-cumulative/verdict.md`)
+- S1 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-repeat-clean.json`), S2 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-stop.json`), and cumulative S3 usage (`agent-scratch/skill-efficiency-rollout/delivery-review/usage-sweep-cumulative.json`)
 
 ## Skill Review Completion Stamp
 
@@ -27,7 +29,7 @@ skill_review_complete: yes
 skill_name: repo-sweep
 state_doc: tasks/skill-review-repo-sweep-deliver-skill-efficiency-rollout.md
 baseline_ref: 43a9c2f
-candidate_ref: agent-scratch/skill-efficiency-rollout/delivery-review/packages/promote
+candidate_ref: ff8425b (promoted source), agent-scratch/skill-efficiency-rollout/delivery-review/packages/promote (local frozen candidate)
 scenario: S1 swarm rerun, S2 goal pause, S3 cumulative Pro stop
 baseline_run_complete: yes
 candidate_run_complete: yes

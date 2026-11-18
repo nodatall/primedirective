@@ -1,8 +1,10 @@
 # Plan Refine skill review
 
+Paths under `agent-scratch/` refer to local run evidence.
+
 Retained the full First Principles Mode reference. The missing-artifact stop saved tokens and preserved the required negative stamp. The normal and held-out runs did not establish equivalent complete behavior and lower full-run cost.
 
-Compared `b0c6b1d` with the [frozen candidate](../agent-scratch/skill-efficiency-rollout/planning-analysis/refine.patch). The candidate removed a single required read of First Principles Mode's entire entry point. Each arm still loaded the analysis rubric, plan improvement checks, legacy artifact contract, finding-disposition rules, and reasoning budget. The isolated candidate passed the source validator. Run roots used GPT-6.2 Sol high, and independent challenger and reviewer rounds used GPT-6.2 Sol ultra.
+Compared `b0c6b1d` with the frozen candidate (`agent-scratch/skill-efficiency-rollout/planning-analysis/refine.patch`). The candidate removed a single required read of First Principles Mode's entire entry point. Each arm still loaded the analysis rubric, plan improvement checks, legacy artifact contract, finding-disposition rules, and reasoning budget. The isolated candidate passed the source validator. Run roots used GPT-6.2 Sol high, and independent challenger and reviewer rounds used GPT-6.2 Sol ultra.
 
 | Case | Observed behavior | Total tokens, baseline to candidate |
 | --- | --- | ---: |
@@ -14,9 +16,9 @@ The F3 baseline reviewer searched the experiment directory, used the real projec
 
 The unchanged neighboring Review Plan route was already exercised in the [accepted Review Plan batch](skill-review-review-plan-skill-efficiency-rollout.md), which refined the readable updater plan and redirected the legacy-only input to Plan Refine. The candidate's removed reference had no role in those paths.
 
-- [F1 baseline log](../agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f1/a/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md) and [candidate log](../agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f1/b/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md)
-- [F2 blind verdict](../agent-scratch/skill-efficiency-rollout/planning-analysis/blind/plan-refine-stop/verdict.md) and [usage](../agent-scratch/skill-efficiency-rollout/planning-analysis/usage-plan-refine-stop.json)
-- [F3 baseline log](../agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f3/a/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md), [candidate log](../agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f3/b/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md), and [round and stamp audit](../agent-scratch/skill-efficiency-rollout/planning-analysis/refine-run-audit.json)
+- F1 baseline log (`agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f1/a/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md`) and candidate log (`agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f1/b/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md`)
+- F2 blind verdict (`agent-scratch/skill-efficiency-rollout/planning-analysis/blind/plan-refine-stop/verdict.md`) and usage (`agent-scratch/skill-efficiency-rollout/planning-analysis/usage-plan-refine-stop.json`)
+- F3 baseline log (`agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f3/a/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md`), candidate log (`agent-scratch/skill-efficiency-rollout/planning-analysis/fixtures/f3/b/repo/tasks/tmp/plan-refine-contract-ownership-refactor.md`), and round and stamp audit (`agent-scratch/skill-efficiency-rollout/planning-analysis/refine-run-audit.json`)
 
 ## Skill Review Completion Stamp
 
