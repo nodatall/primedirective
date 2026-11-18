@@ -24,6 +24,23 @@ jobs:
           cp "$HOME/.agents/plugins/marketplace.json" "$RUNNER_TEMP/first.json"
           ./scripts/install-codex-plugin.sh
           diff -u "$RUNNER_TEMP/first.json" "$HOME/.agents/plugins/marketplace.json"
+      - name: Validate Claude retired skill cleanup
+        run: |
+          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/claude-retirement/skills"
+          mkdir -p "$CLAUDE_SKILLS_DIR" "$RUNNER_TEMP/foreign-claude-skill"
+          ln -s "$PWD/skills/create-architecture" "$CLAUDE_SKILLS_DIR/create-architecture"
+          ln -s "$PWD/skills/bootstrap-repo-rules" "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
+          ln -s "$PWD/skills/other-missing-skill" "$CLAUDE_SKILLS_DIR/other-missing-skill"
+          ./scripts/install-claude-skills.sh
+          test ! -L "$CLAUDE_SKILLS_DIR/create-architecture"
+          test ! -L "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
+          mkdir "$CLAUDE_SKILLS_DIR/create-architecture"
+          ln -s "$RUNNER_TEMP/foreign-claude-skill" "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
+          ./scripts/install-claude-skills.sh
+          test -d "$CLAUDE_SKILLS_DIR/create-architecture"
+          test ! -L "$CLAUDE_SKILLS_DIR/create-architecture"
+          test "$(readlink "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules")" = "$RUNNER_TEMP/foreign-claude-skill"
+          test "$(readlink "$CLAUDE_SKILLS_DIR/other-missing-skill")" = "$PWD/skills/other-missing-skill"
       - name: Validate setup team mode idempotence
         run: |
           export HOME="$RUNNER_TEMP/setup-home"

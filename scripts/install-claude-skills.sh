@@ -8,6 +8,15 @@ CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-${CLAUDE_CONFIG_DIR}/skills}"
 
 mkdir -p "$CLAUDE_SKILLS_DIR"
 
+for skill_name in create-architecture bootstrap-repo-rules; do
+  target_path="${CLAUDE_SKILLS_DIR}/${skill_name}"
+  source_path="${ROOT_DIR}/skills/${skill_name}"
+  if [[ -L "$target_path" ]] && readlink -n "$target_path" | cmp -s - <(printf '%s' "$source_path"); then
+    rm -f "$target_path"
+    echo "Removed retired Claude skill ${skill_name} -> ${target_path}"
+  fi
+done
+
 linked_count=0
 skipped_count=0
 
