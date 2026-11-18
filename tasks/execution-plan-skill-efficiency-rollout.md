@@ -23,7 +23,7 @@ Treat each group in steps 3 and 4 as a batch. Apply the acceptance checks in ste
 
 ### 3. Trim the main workflows
 
-- [ ] Finish the Review Plan trim with extra checks for legacy routing and Deliver's `--fast` and `--no-artifacts` modes.
+- [x] Finish the Review Plan trim with extra checks for legacy routing and Deliver's `--fast` and `--no-artifacts` modes.
 - [ ] Reduce repeated reading in Deliver, Review Chain, Repo Sweep, and Merge Review. Give each phase and reviewer only the instructions and evidence it uses, while preserving required review and closeout checks.
 - [ ] Trim templates and optional references in Plan to Goal, Plan Refine, First Principles Mode, and Deep Research Prompt. Verify that each workflow still routes to the right next step and produces its required output.
 

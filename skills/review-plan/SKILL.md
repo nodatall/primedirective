@@ -51,15 +51,12 @@ Fixed stop rule:
 
 Load these files before running:
 
-- `skills/deliver/SKILL.md`
 - `skills/deliver/references/plan-format.md`
-- `skills/plan-refine/SKILL.md`
-- `skills/first-principles-mode/SKILL.md`
 - `skills/first-principles-mode/references/analysis-rubric.md`
 - `skills/shared/references/reasoning-budget.md`
 - `skills/shared/references/analysis/verification-pivot.md`
 
-Use those references for detailed Deliver plan shape, bounded refinement discipline, first-principles council behavior, and reasoning-budget expectations. Do not copy their full workflows into the review log.
+Use the plan format and linked plain-language rules for the Deliver plan, and the analysis rubric for the council. This skill defines the review loop and its stop gates. When a finding depends on a specific Deliver mode or closeout rule, read the relevant section of `skills/deliver/SKILL.md`. For a legacy plan, consult `skills/plan-refine/SKILL.md` only if needed to confirm the routing. Share additional owner sections with the reviewer when they bear on the current plan. Keep full workflows out of the review log.
 
 ## Scope Boundaries
 
