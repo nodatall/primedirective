@@ -32,13 +32,13 @@ Treat each group in steps 3 and 4 as a batch. Apply the acceptance checks in ste
 - [x] Evaluate shorter workflow instructions in Backend Optimizer, Page Speed Optimizer, and Test Suite Optimizer. Keep each skill's own evidence requirements and check both report-only and repair paths.
 - [x] Evaluate shorter instructions and worker briefs in Clarifier, Plain Language, and Orchestrator. Check that the results preserve meaning, respect the requested scope, and handle worker failures where applicable.
 - [x] Evaluate reuse of existing Git checks in Commit and Push, Ship Branch, and Cleanup Merged Branches. Verify real stop and cleanup behavior in disposable repos.
-- [ ] Trim Skill Review's required reading and verify savings on ordinary review. When the requested review already asks about efficiency, use its existing A/B report to record verified token usage after the blind quality verdict.
+- [x] Evaluate a shorter Skill Review and verify the ordinary comparison. Check that an efficiency request records verified usage after the blind quality verdict and handles incomplete usage honestly.
 
 ### 5. Verify and release each batch
 
-- [ ] Compare each candidate before accepting it. Include prior accepted changes in both arms when they affect the path under test. Preserve routing, approval boundaries, required reviewer roles and independence, safety checks, rereviews, and completion records. Require equivalent or better output and review quality and verified full-run token savings. Retain the prior version when a regression or uncertain savings remain. Record the outcome for all 19 retained skills in the Skill Review records.
-- [ ] Rerun affected shared paths and the reserved cases with the batch changes combined. Compare with the retirement-only baseline. Hold the batch if behavior regresses, total token use rises, or the result stays inconclusive. Run the skill contract validator and `git diff --check` for each passing batch.
-- [ ] Refresh the Codex plugin with the verified package and confirm the 19 retained skills and their references resolve with all accepted changes together. Confirm Prime Directive still exposes neither retired skill.
+- [x] Compare each candidate before accepting it. Include prior accepted changes in both arms when they affect the path under test. Preserve routing, approval boundaries, required reviewer roles and independence, safety checks, rereviews, and completion records. Require equivalent or better output and review quality and verified full-run token savings. Retain the prior version when a regression or uncertain savings remain. Record the outcome for all 19 retained skills in the Skill Review records.
+- [x] Rerun affected shared paths and the reserved cases with the batch changes combined. Compare with the retirement-only baseline. Hold the batch if behavior regresses, total token use rises, or the result stays inconclusive. Run the skill contract validator and `git diff --check` for each passing batch.
+- [x] Refresh the Codex plugin with the verified package and confirm the 19 retained skills and their references resolve with all accepted changes together. Confirm Prime Directive still exposes neither retired skill.
 
 Deliver implementation instruction:
 When asked to implement this doc, load the `$deliver` skill, use this file as the approved execution plan, scan every checkbox, and continue through final review, archive movement, commit, and finalization before the final handoff.

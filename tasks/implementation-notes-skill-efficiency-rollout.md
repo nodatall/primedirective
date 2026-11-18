@@ -45,6 +45,10 @@ The writing and delegation batch retained all three contracts. [Clarifier](skill
 
 The Git batch accepted the [Cleanup Merged Branches](skill-review-cleanup-merged-branches-deliver-skill-efficiency-rollout.md) Step 10-only read. It saved 10.15% on the matched local cases and 13.78% on reserved checks against the retirement-only package. Git verified the real local refs and stale-tip protection, and controlled `gh` responses verified the open-PR and unavailable-status stops. [Ship Branch](skill-review-ship-branch-deliver-skill-efficiency-rollout.md) eliminated one repeat status read, but total token use increased. [Commit and Push](skill-review-commit-push-deliver-skill-efficiency-rollout.md) retained its distinct before-staging and staged evidence reads. Only Cleanup Merged Branches changed.
 
+The [Skill Review comparison](skill-review-skill-review-deliver-skill-efficiency-rollout.md) retained the existing contract. Both versions saved the blind quality verdict before opening usage and handled deliberately incomplete usage. The repeat of ordinary review reversed the first apparent saving and used 9.12% more tokens. The reserved case used 11.59% fewer tokens but the candidate gave too much credit to a narrower nested proof. The nested Guide replays used a separate Sol/high profile and varied in review rounds and findings. Those results remain separate from the accepted direct Review Plan xhigh/ultra measurements.
+
+The accepted source changes after retirement are Review Plan, Repo Sweep, and Cleanup Merged Branches. Their outcomes and the sixteen retained decisions are recorded in `tasks/skill-review-*-skill-efficiency-rollout.md`. The combined Codex refresh exposed all 19 live names and neither retired name. Installed skill and reference bytes matched the accepted source. The isolated installer matrix, contract validator, shell syntax, 14 Deliver scope tests, and branch whitespace checks passed.
+
 ## Candidate changes and representative checks
 
 | Skill | Candidate change | Behavior to exercise |
