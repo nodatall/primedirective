@@ -43,6 +43,8 @@ The optimizer batch retained [Backend Optimizer](skill-review-backend-optimizer-
 
 The writing and delegation batch retained all three contracts. [Clarifier](skill-review-clarifier-deliver-skill-efficiency-rollout.md) preserved writing quality and the required worker receipts in a controlled hook replay, with no measured token reduction. [Plain Language](skill-review-plain-language-deliver-skill-efficiency-rollout.md) broadened a technical claim in the reserved rewrite. [Orchestrator](skill-review-orchestrator-deliver-skill-efficiency-rollout.md) produced a tighter recovery brief, but the original savings did not repeat and the retry's baseline called preflight outside the frozen package. None met both acceptance gates.
 
+The Git batch accepted the [Cleanup Merged Branches](skill-review-cleanup-merged-branches-deliver-skill-efficiency-rollout.md) Step 10-only read. It saved 10.15% on the matched local cases and 13.78% on reserved checks against the retirement-only package. Git verified the real local refs and stale-tip protection, and controlled `gh` responses verified the open-PR and unavailable-status stops. [Ship Branch](skill-review-ship-branch-deliver-skill-efficiency-rollout.md) eliminated one repeat status read, but total token use increased. [Commit and Push](skill-review-commit-push-deliver-skill-efficiency-rollout.md) retained its distinct before-staging and staged evidence reads. Only Cleanup Merged Branches changed.
+
 ## Candidate changes and representative checks
 
 | Skill | Candidate change | Behavior to exercise |

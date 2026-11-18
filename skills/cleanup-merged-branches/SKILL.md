@@ -15,11 +15,7 @@ The current user request may optionally name a specific branch. Without one, ins
 
 ## Required references
 
-Load these files before running:
-
-- `skills/shared/references/review/review-protocol.md`
-
-Use Step 10 in `review-protocol.md` as the source of truth for safety rules.
+Before running, read only `## Step 10: Post-Merge Branch Cleanup` in `skills/shared/references/review/review-protocol.md`. That section owns the cleanup safety rules.
 
 ## Workflow
 
