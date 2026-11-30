@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unslop UI"
+  short_description: "Polish and verify existing interfaces"
+  default_prompt: "Use $unslop-ui to review this screen, fix what makes it harder to use, and show the result in the app."
