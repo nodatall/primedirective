@@ -1466,13 +1466,10 @@ def validate_deliver_review_proportionality(errors: list[str]) -> None:
 
 def validate_architecture_guidance(errors: list[str]) -> None:
     reference = (ROOT / "skills/shared/references/architecture/architecture-guidance.md").read_text()
-    create_architecture = (ROOT / "skills/create-architecture/SKILL.md").read_text()
-    bootstrap = (ROOT / "skills/bootstrap-repo-rules/SKILL.md").read_text()
     deliver = (ROOT / "skills/deliver/SKILL.md").read_text()
     review_chain = (ROOT / "skills/review-chain/SKILL.md").read_text()
     repo_sweep = (ROOT / "skills/repo-sweep/SKILL.md").read_text()
     contract_ownership = (ROOT / "skills/shared/references/contract-ownership.md").read_text()
-    readme = (ROOT / "README.md").read_text()
     agents = (ROOT / "AGENTS.md").read_text()
 
     reference_tokens = [
@@ -1489,21 +1486,7 @@ def validate_architecture_guidance(errors: list[str]) -> None:
         if token not in reference:
             fail(errors, "PD-ARCHITECTURE-REFERENCE", f"skills/shared/references/architecture/architecture-guidance.md missing token: {token}")
 
-    create_architecture_tokens = [
-        "name: create-architecture",
-        "Invoke explicitly with `$create-architecture`.",
-        "skills/shared/references/architecture/architecture-guidance.md",
-        "Existing repo mode",
-        "Greenfield mode",
-        "docs/ARCHITECTURE.md",
-        "Do not create a second document unless the repo already has its own convention.",
-    ]
-    for token in create_architecture_tokens:
-        if token not in create_architecture:
-            fail(errors, "PD-CREATE-ARCHITECTURE-SKILL", f"skills/create-architecture/SKILL.md missing token: {token}")
-
     consumer_checks = [
-        ("skills/bootstrap-repo-rules/SKILL.md", bootstrap, "suggest or invoke `$create-architecture`"),
         ("skills/deliver/SKILL.md", deliver, "before planning or implementing boundary-affecting work"),
         ("skills/review-chain/SKILL.md", review_chain, "forbidden dependency edges"),
         ("skills/repo-sweep/SKILL.md", repo_sweep, "label those findings as inferred rather than contract drift"),
@@ -1512,15 +1495,6 @@ def validate_architecture_guidance(errors: list[str]) -> None:
         for token in ["skills/shared/references/architecture/architecture-guidance.md", "docs/ARCHITECTURE.md", local_token]:
             if token not in text:
                 fail(errors, "PD-ARCHITECTURE-CONSUMER", f"{path} missing architecture token: {token}")
-
-    metadata_tokens = [
-        "`create-architecture` | Use `$create-architecture` when a non-trivial repo needs a concrete `docs/ARCHITECTURE.md`",
-        "Use `$create-architecture` when a non-trivial repo needs a concrete `docs/ARCHITECTURE.md`",
-        "Creates or updates a repo-specific `docs/ARCHITECTURE.md`.",
-    ]
-    for token in metadata_tokens:
-        if token not in readme:
-            fail(errors, "PD-CREATE-ARCHITECTURE-README", f"README.md missing create-architecture token: {token}")
 
     ownership_token = "`architecture-guidance` | `skills/shared/references/architecture/architecture-guidance.md`"
     if ownership_token not in contract_ownership:

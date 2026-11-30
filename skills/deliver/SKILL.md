@@ -26,7 +26,7 @@ Load these before the named decision or action:
 - `skills/review-plan/SKILL.md` when the user asks for adversarial plan review
 - `skills/shared/references/planning/deep-research.md` when `--deep-research` is present
 - `skills/shared/references/analysis/pro-browser-analysis.md` when `--pro-analysis` is present
-- `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists; follow its `$create-architecture` gate
+- `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists. Apply its rules for reading, creating, and updating the architecture doc directly.
 - `skills/shared/references/review/finding-disposition.md` before implementation may add or change tests
 - `skills/deliver/references/worker-packet.md` before assigning a worker
 - `skills/shared/references/review/finding-disposition.md`, `skills/shared/references/review/review-protocol.md`, and `skills/deliver/references/rereview-scope-record.md` before final review
@@ -113,6 +113,8 @@ Follow `skills/deliver/references/plan-format.md`, including its Plain-Language 
 For normal planning, create or reuse the canonical execution plan and put `Deliver implementation instruction:` at the very bottom. Treat `tasks/tasks-plan-<plan-key>.md`, `tasks/*-spec.md`, pasted checklists, and review notes as source material only. Preserve their concrete in-scope items unless they are duplicates, contradictions, or user-approved removals. Never implement from a tasks-plan, spec, or notes file. A named existing plan such as `tasks/execution-plan-startup-fixes.md` follows the same rule.
 
 Keep the main plan high-level and readable. Default to the shortest sufficient plan, with no review-request boilerplate or automatic technical appendix. Keep decisions and success criteria the user needs to approve visible, and place implementation detail as directed by the plan format.
+
+Reuse the repo's working validation commands and CI. If first-time validation is in scope or needed to verify planned work, put the smallest stack-appropriate local checks and CI wiring early in the plan. Verify them before the tasks that depend on them.
 
 Preserve useful researched implementation details in linked notes as directed by the plan format, including findings from earlier conversation, attachments, repo investigation, and optional research or Pro passes. Create or update the notes before removing those details from the plan. On resume, reopen the plan and its linked implementation notes before repeating discovery; notes support the approved plan and do not authorize extra scope.
 

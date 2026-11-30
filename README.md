@@ -35,6 +35,8 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `orchestrator` | Use `$orchestrator` to make the current chat coordinate subagents. Prefix tasks with `!` to delegate them; the parent chooses each worker's model and reasoning effort, coordinates ownership, and checks the result. Use `$orchestrator off` to end the convention. |
 | `clarifier` | Use `$clarifier` when you want it to reconstruct the relevant context, question the apparent main point, and search supported directions in parallel. It returns concise feedback and useful directions by default; ask explicitly for a rewrite when you want one selected natural revision. |
 | `plain-language` | Use `$plain-language` when you want a shorter, clearer, plainer answer or rewrite. |
+| `zoomout` | Use `$zoomout` to catch up on a long thread or task in plain language. It uses the plan when available and makes an HTML walkthrough only when the decisions are hard to follow. |
+| `unslop-ui` | Use `$unslop-ui` to audit or polish an existing interface, from typography and layout to confusing interactions. Adapted from [Unslop](skills/unslop-ui/SKILL.md#attribution). |
 | `plan-to-goal` | Use `$plan-to-goal [plan-key=<plan-key>]` when a rough goal prompt, thread plan, readable execution plan, or PRD/TDD/tasks-plan set should become a reviewable goal-plan doc with an embedded copy-pasteable `/goal` start prompt. |
 | `first-principles-mode` | Use `$first-principles-mode` when the main need is deep read-only analysis, not edits. It uses a default adversarial council with independent lanes and rebuttal rounds, checks load-bearing claims, and supports `--deep-research` and `--pro-analysis`. |
 | `deep-research-prompt` | Use `$deep-research-prompt` when you want a paste-ready ChatGPT.com Deep Research prompt from the current thread before local planning or execution. It asks for a load-bearing falsification pass and says to revise the conclusion when the evidence breaks. |
@@ -49,8 +51,6 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `review-plan` | Use `$review-plan [plan-key=<plan-key>]` when an active `$deliver` execution plan should get an adversarial first-principles council pass before implementation. Supports `plan-key=<plan-key>` and `--approval-gate`. |
 | `plan-refine` | Use `$plan-refine [plan-key=<plan-key>]` only for legacy PRD/TDD/tasks-plan artifacts that need pressure testing before being converted into `$deliver` or a goal. Supports `plan-key=<plan-key>`, `--max-rounds=<n>`, and `--preserve-refine-artifacts`; max rounds default to 8 and are capped at 8. |
 | `skill-review` | Use `$skill-review [skill=<skill-name>]` before merging Prime Directive skill changes when you want evidence that the candidate skill contract works better in practice. Supports `skill=<skill-name>`, `scenario=<path-or-name>`, `baseline=<git-ref>`, `candidate=<git-ref-or-worktree>`, and `--preserve-review-artifacts`. |
-| `create-architecture` | Use `$create-architecture` when a non-trivial repo needs a concrete `docs/ARCHITECTURE.md`, or before boundary-affecting work when that file is missing. |
-| `bootstrap-repo-rules` | Use `$bootstrap-repo-rules` when a repo needs its first meaningful validation, formatting, build, test, or CI surface. Supports `--with-hooks`. |
 | `cleanup-merged-branches` | Use `$cleanup-merged-branches` when you want safe local and remote cleanup of merged branches. You can include a branch name to inspect only that branch. |
 
 ## Skill Details
@@ -234,18 +234,6 @@ Request context:
 - `candidate=<git-ref-or-worktree>`: compare against this candidate instead of the current checkout.
 
 Reviews Prime Directive skill changes before merge by comparing behavior on a realistic scenario. It extracts the baseline and candidate skill contracts, runs both versions with comparable inputs, preserves the run artifacts in a state doc and scratch directory, and uses a fresh judge to decide whether the candidate is better, neutral, regressive, or inconclusive.
-
-### `$create-architecture`
-
-Creates or updates a repo-specific `docs/ARCHITECTURE.md`. It records actual module boundaries, dependency direction, composition roots, shared-code rules, testing boundaries, architecture checks, and accepted deviations. Use it for non-trivial repos, greenfield architecture baselines, or before boundary-affecting work when no architecture doc exists.
-
-### `$bootstrap-repo-rules`
-
-Modifiers:
-
-- `--with-hooks`: also wire local hooks when appropriate.
-
-Sets up a repo's first meaningful validation surface: lint, format, typecheck, test, build, CI, and optionally local hooks. It detects the actual stack instead of forcing one preset.
 
 ### `$cleanup-merged-branches`
 

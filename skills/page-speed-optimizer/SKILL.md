@@ -73,7 +73,7 @@ Route out-of-scope work:
 
 - Use `$backend-optimizer` for backend/database performance.
 - Use `$repo-sweep` for broad repository audit, production readiness, security/config/API-surface review, or larger redesign findings.
-- Use normal planning or `$create-architecture` for product-level navigation redesign, routing ownership changes, or large rendering architecture shifts.
+- Use normal planning with the shared architecture guidance for product-level navigation redesign, routing ownership changes, or large rendering architecture shifts.
 
 ## Safety Rules
 

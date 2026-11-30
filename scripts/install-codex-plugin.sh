@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/retired-skill-links.sh"
 MARKETPLACE_DIR="${HOME}/.agents/plugins"
 MARKETPLACE_PATH="${MARKETPLACE_DIR}/marketplace.json"
 CODEX_CONFIG_DIR="${HOME}/.codex"
@@ -163,10 +164,16 @@ for target_path in "$CODEX_SKILLS_DIR"/*; do
   if [[ ! -L "$target_path" ]]; then
     continue
   fi
+  skill_name="${target_path##*/}"
+  case "$skill_name" in
+    create-architecture|bootstrap-repo-rules)
+      remove_owned_retired_skill_link "$ROOT_DIR" "$target_path"
+      continue
+      ;;
+  esac
   resolved_path="$(readlink "$target_path")"
   case "$resolved_path" in
     "$ROOT_DIR"/skills/*)
-      skill_name="$(basename "$target_path")"
       is_active=false
       for active_skill in "${active_skills[@]}"; do
         if [[ "$active_skill" == "$skill_name" ]]; then

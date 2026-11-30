@@ -3,10 +3,15 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/retired-skill-links.sh"
 CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
 CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-${CLAUDE_CONFIG_DIR}/skills}"
 
 mkdir -p "$CLAUDE_SKILLS_DIR"
+
+for skill_name in create-architecture bootstrap-repo-rules; do
+  remove_owned_retired_skill_link "$ROOT_DIR" "$CLAUDE_SKILLS_DIR/$skill_name"
+done
 
 linked_count=0
 skipped_count=0
