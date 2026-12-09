@@ -140,7 +140,10 @@ class Lifecycle(unittest.TestCase):
     def test_smoke_limits_discovery_and_validation(self):
         bridge = self.bridge(smoke=True)
         self.assertIn("tools", bridge.rpc("initialize", {"protocolVersion": "2025-03-26"})["capabilities"])
-        self.assertEqual([v["name"] for v in bridge.rpc("tools/list", {})["tools"]], ["start", "status", "result", "cancel"])
+        tools = bridge.rpc("tools/list", {})["tools"]
+        self.assertEqual([tool["name"] for tool in tools], ["start", "status", "result", "cancel"])
+        self.assertEqual({tool["name"] for tool in tools if tool.get("annotations", {}).get("readOnlyHint")},
+                         {"status", "result"})
         for fields in ({"target": "unknown"}, {"duration_seconds": -1}, {"workspace": 3}, {"mode": "other"}):
             self.assertIn("error", bridge.tool("start", **({"target": "neon", "mode": "question", "brief": "x"} | fields)))
         start = bridge.tool("start", target="neon", mode="question", brief="fixture", duration_seconds=3600)

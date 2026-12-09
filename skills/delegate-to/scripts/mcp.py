@@ -33,6 +33,7 @@ TOOLS = [
                          "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
                      }}},
     *[{"name": name, "description": description,
+       **({"annotations": {"readOnlyHint": True}} if name in ("status", "result") else {}),
        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["job_id"],
                        "properties": {"job_id": {"type": "string"}}}} for name, description in [
        ("status", "Read the job's state and latest progress."),
