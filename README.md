@@ -32,6 +32,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | Skill | What it does |
 | --- | --- |
 | `deliver` | Use `$deliver` for the main planning, implementation, and review workflow. After you talk through what you want to build, it turns the conversation into a plain Markdown plan with checkboxes, optionally runs `--deep-research` or `--pro-analysis`, improves the plan, shows it for review, then implements it task by task with focused subagents, commits, validation, and final review. Use `--fast` only when you want to skip the initial plan-review pause. Add `--no-artifacts` to use planning and review documents normally, then delete them after successful completion instead of archiving. |
+| `delegate-to` | Use `$delegate-to neon` to delegate a question, a scoped plan or code review, or an implementation in an assigned worktree. Codex returns the result and evidence to the same chat. |
 | `orchestrator` | Use `$orchestrator` to make the current chat coordinate subagents. Prefix tasks with `!` to delegate them; the parent chooses each worker's model and reasoning effort, coordinates ownership, and checks the result. Use `$orchestrator off` to end the convention. |
 | `clarifier` | Use `$clarifier` when you want it to reconstruct the relevant context, question the apparent main point, and search supported directions in parallel. It returns concise feedback and useful directions by default; ask explicitly for a rewrite when you want one selected natural revision. |
 | `plain-language` | Use `$plain-language` when you want a shorter, clearer, plainer answer or rewrite. |
@@ -54,6 +55,12 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `cleanup-merged-branches` | Use `$cleanup-merged-branches` when you want safe local and remote cleanup of merged branches. You can include a branch name to inspect only that branch. |
 
 ## Skill Details
+
+### `$delegate-to`
+
+In Codex Desktop, say “delegate to Neon to review this plan” or “`$delegate-to neon` fix the parser in the assigned worktree and run its tests.” A question needs no checkout. Reviews use a read-only snapshot of the files you select. Implementation uses a clean linked worktree. Codex can continue independent work while Neon runs and returns the result to the calling chat. You can ask Codex to cancel the job or independently verify a review finding.
+
+The local bridge uses the bundled OpenCode 2.4.6 CLI on macOS and an active Surplus sign-in. OpenCode Desktop can stay closed. The Neon route requires the Surplus marketplace through OpenRouter with Protected privacy or higher. [Skill and workflow details](skills/delegate-to/SKILL.md)
 
 ### `$orchestrator`
 

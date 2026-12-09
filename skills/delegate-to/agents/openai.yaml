@@ -1,0 +1,4 @@
+interface:
+  display_name: "Delegate To"
+  short_description: "Delegate a question, review, or fix to Neon"
+  default_prompt: "Use $delegate-to neon to review the selected changes and return findings with file and line evidence."

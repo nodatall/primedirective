@@ -5,15 +5,16 @@ import os
 import sys
 
 from jobs import Jobs
+from targets import TARGETS
 
 FILE_LIST = {"type": "array", "minItems": 1, "items": {"type": "string"}}
 
 TOOLS = [
-    {"name": "start", "description": "Start an authorized Neon assignment and return its job ID.",
+    {"name": "start", "description": "Start an assignment for a named, configured target and return its job ID.",
      "inputSchema": {"type": "object", "additionalProperties": False,
                      "required": ["target", "mode", "brief"],
                      "properties": {
-                         "target": {"type": "string", "enum": ["neon"]},
+                         "target": {"type": "string", "enum": list(TARGETS)},
                          "mode": {"type": "string", "enum": ["question", "review", "implement"]},
                          "brief": {"type": "string", "minLength": 1},
                          "workspace": {"type": "string", "description": "Approved absolute assignment directory."},

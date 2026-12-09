@@ -11,6 +11,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import relay
+from targets import resolve_target
+
+NEON = resolve_target("neon")
 
 
 class Response(io.BytesIO):
@@ -37,7 +40,7 @@ def request(job, body, *, token=None, path=relay.CHAT):
 
 class RelayTests(unittest.TestCase):
     def test_controls_and_serving_evidence(self):
-        body = {"model": relay.MODEL, "messages": [{"role": "user", "content": "fixture"}]}
+        body = {"model": "gemini-4-neon", "messages": [{"role": "user", "content": "fixture"}]}
         headers = {"x-si-served-by": "marketplace", "x-si-provider-family": "openrouter",
                    "x-si-privacy-level": "seller_private", "Content-Type": "text/event-stream"}
         for scenario, expected in [
@@ -78,7 +81,7 @@ class RelayTests(unittest.TestCase):
                         yield Response(b"data: [DONE]\n\n", data)
 
                 with patch.object(relay, "_load_key", return_value="synthetic"), \
-                        patch.object(relay.NeonRelay, "_request", upstream), relay.NeonRelay(request_limit=1) as job:
+                        patch.object(relay.SurplusRelay, "_request", upstream), relay.SurplusRelay(NEON, request_limit=1) as job:
                     self.assertEqual(request(job, body, token="wrong")[0], 401)
                     self.assertEqual(request(job, body, path="/v1/buyer/preferences")[0], 404)
                     for invalid in [dict(body, provider="other"), dict(body, model="other")]:
@@ -99,7 +102,7 @@ class RelayTests(unittest.TestCase):
                     self.assertEqual(count, len(seen))
 
     def test_policy_changes_between_requests(self):
-        body = {"model": relay.MODEL, "messages": [{"role": "user", "content": "fixture"}]}
+        body = {"model": "gemini-4-neon", "messages": [{"role": "user", "content": "fixture"}]}
         checked = []
         policies = iter([True, False])
 
@@ -117,7 +120,7 @@ class RelayTests(unittest.TestCase):
                                       "x-si-privacy-level": "seller_private"})
 
         with patch.object(relay, "_load_key", return_value="synthetic"), \
-                patch.object(relay.NeonRelay, "_request", upstream), relay.NeonRelay() as job:
+                patch.object(relay.SurplusRelay, "_request", upstream), relay.SurplusRelay(NEON) as job:
             self.assertEqual(request(job, body)[0], 200)
             self.assertEqual(request(job, body)[0], 409)
             self.assertEqual(request(job, body)[0], 409)
@@ -127,9 +130,9 @@ class RelayTests(unittest.TestCase):
 
     def test_deadline_checks_before_upstream(self):
         with patch.object(relay, "_load_key", return_value="synthetic"), \
-                patch.object(relay.NeonRelay, "_request") as upstream, \
-                relay.NeonRelay(deadline=time.monotonic() - 1) as job:
-            self.assertEqual(request(job, {"model": relay.MODEL, "messages": [{"role": "user", "content": "x"}]})[0], 409)
+                patch.object(relay.SurplusRelay, "_request") as upstream, \
+                relay.SurplusRelay(NEON, deadline=time.monotonic() - 1) as job:
+            self.assertEqual(request(job, {"model": "gemini-4-neon", "messages": [{"role": "user", "content": "x"}]})[0], 409)
             upstream.assert_not_called()
 
 

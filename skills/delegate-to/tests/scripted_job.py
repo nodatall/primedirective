@@ -27,7 +27,7 @@ def clock():
     return time.monotonic() + float((Path(os.environ["FIXTURE_CONTROL"]) / "offset").read_text())
 
 
-class Model(relay.NeonRelay):
+class Model(relay.SurplusRelay):
     def __enter__(self):
         relay._load_key = lambda: "synthetic"
         return super().__enter__()
@@ -87,7 +87,7 @@ def workspace():
                            edit + check, "edit", str(neighboring)]
             subprocess.run(command, cwd=repo, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(1 if spec["brief"] == "one call" else 14):
-        body = json.dumps({"model": relay.MODEL, "messages": [{"role": "user", "content": "fixture"}]}).encode()
+        body = json.dumps({"model": spec["model"], "messages": [{"role": "user", "content": "fixture"}]}).encode()
         request = urllib.request.Request(f"http://127.0.0.1:{spec['relay_port']}{relay.CHAT}", data=body,
                                          headers={"Authorization": "Bearer " + spec["relay_token"],
                                                   "Content-Type": "application/json"})

@@ -17,6 +17,7 @@ import time
 
 from processes import JobProcesses
 from scope import authorize, lease
+from targets import resolve_target
 
 SCRIPTS = Path(__file__).resolve().parent
 PENDING = {"queued", "running", "stopping"}
@@ -36,8 +37,7 @@ def write_json(path, value):
 
 def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None, *, base=None, ref=None,
                     paths=None, untracked=None, working_copy=False, compare=None, git=None):
-    if target != "neon":
-        raise ValueError("target must be neon")
+    resolve_target(target)
     if mode not in ("question", "review", "implement"):
         raise ValueError("mode must be question, review, or implement")
     if not isinstance(brief, str) or not brief.strip() or len(brief.encode()) > 65536:

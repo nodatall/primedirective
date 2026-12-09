@@ -1,4 +1,4 @@
-"""Run one authorized Neon assignment under macOS Seatbelt (OpenCode 2.4.6)."""
+"""Run one authorized delegate assignment under macOS Seatbelt (OpenCode 2.4.6)."""
 
 import json
 import os
@@ -15,7 +15,6 @@ from processes import profile_markers
 
 CLI = Path("/Applications/OpenCode.app/Contents/Resources/opencode-cli")
 SANDBOX = "/usr/bin/sandbox-exec"
-MODEL = "gemini-4-neon"
 PROVIDER = "delegate-relay"
 
 
@@ -78,7 +77,7 @@ def _check_workspace(path):
                 raise ValueError("workspace must contain isolated regular files")
 
 
-def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, brief):
+def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, model, brief):
     """Stream CLI JSON to stdout. Caller owns the job process group and its deadline."""
     if platform.system() != "Darwin" or CLI.with_suffix(".version").read_text().strip() != "2.4.6":
         raise RuntimeError("verified runner requires macOS and bundled OpenCode 2.4.6")
@@ -102,13 +101,13 @@ def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, brie
         marker.touch(mode=0o600)
     project.mkdir()
     settings = {
-        "model": f"{PROVIDER}/{MODEL}", "shell": "/bin/sh", "update": "disable",
+        "model": f"{PROVIDER}/{model}", "shell": "/bin/sh", "update": "disable",
         "formatter": False, "snapshots": False,
         "providers": {PROVIDER: {
             "package": "@opencode/ai/providers/openai-compatible",
             "env": ["DELEGATE_RELAY_TOKEN"],
             "settings": {"baseURL": f"http://127.0.0.1:{relay_port}/v1"},
-            "models": {MODEL: {}},
+            "models": {model: {}},
         }},
         "policies": [
             {"action": action, "resource": "*", "effect": "deny"} for action in
@@ -146,7 +145,7 @@ def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, brie
             brief = f"Use the assigned workspace at {workspace} for all source files and checks.\n\n{brief}"
         return subprocess.run(
             [SANDBOX, "-p", client, str(CLI), "run", "--server", url, "--auto",
-             "--model", f"{PROVIDER}/{MODEL}", "--format", "json", "--", brief],
+             "--model", f"{PROVIDER}/{model}", "--format", "json", "--", brief],
             stdin=subprocess.DEVNULL, cwd=project, env=env,
         ).returncode
     finally:

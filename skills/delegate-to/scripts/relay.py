@@ -12,7 +12,7 @@ import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from workspace import CLI, MODEL
+from workspace import CLI
 
 HOST = "api.surplusintelligence.ai"
 CHAT = "/v1/chat/completions"
@@ -43,10 +43,10 @@ def _load_key():
     raise RelayError("a single active Surplus sign-in is required")
 
 
-def _approved_body(raw):
+def _approved_body(raw, target):
     body = json.loads(raw)
     fields = {"model", "messages", "stream", "stream_options", "tools", "max_completion_tokens"}
-    if not isinstance(body, dict) or body.get("model") != MODEL or body.keys() - fields:
+    if not isinstance(body, dict) or body.get("model") != target.model or body.keys() - fields:
         raise ValueError
     if not isinstance(body.get("messages"), list) or not body["messages"]:
         raise ValueError
@@ -66,14 +66,15 @@ def _approved_body(raw):
         not isinstance(t, dict) or t.get("type") != "function" for t in body.get("tools", [])
     ):
         raise ValueError
-    body.update(provider="openrouter", min_privacy="seller_private")
+    body.update(provider=target.provider_family, min_privacy="seller_private")
     return json.dumps(body, allow_nan=False).encode()
 
 
-class NeonRelay:
+class SurplusRelay:
     """Use once as a context manager. deadline is absolute time.monotonic()."""
 
-    def __init__(self, *, request_limit=None, deadline=None):
+    def __init__(self, target, *, request_limit=None, deadline=None):
+        self.target = target
         if request_limit is not None and (type(request_limit) is not int or request_limit < 1):
             raise ValueError("request limit must be a positive integer")
         self.request_limit = request_limit
@@ -159,7 +160,7 @@ class NeonRelay:
         for p in providers:
             if not isinstance(p, dict) or "model" not in p or type(p.get("active")) is not bool:
                 raise RelayError("cannot verify buyer provider routes")
-            if p["active"] and p["model"] in (MODEL, None):
+            if p["active"] and p["model"] in (self.target.model, None):
                 raise RelayError("a buyer priority or fallback provider can override marketplace privacy")
         if self._metadata("/v1/buyer/preferences").get("min_privacy_available") is not True:
             raise RelayError("Surplus privacy enforcement is unavailable")
@@ -180,7 +181,7 @@ class NeonRelay:
                     receipt = {name: response.getheader(name) for name in
                                ("x-si-served-by", "x-si-provider-family", "x-si-privacy-level")}
                     if (receipt["x-si-served-by"] != "marketplace"
-                            or receipt["x-si-provider-family"] != "openrouter"
+                            or receipt["x-si-provider-family"] != self.target.provider_family
                             or receipt["x-si-privacy-level"] not in PROTECTED):
                         raise RelayError("Surplus serving route or privacy evidence failed")
                     mime = response.getheader("Content-Type", "").split(";")[0].strip()
@@ -224,7 +225,7 @@ class _Handler(BaseHTTPRequestHandler):
             if (not 0 < size <= MAX_BODY or self.headers.get("Transfer-Encoding")
                     or self.headers.get_content_type() != "application/json"):
                 raise ValueError
-            body = _approved_body(self.rfile.read(size))
+            body = _approved_body(self.rfile.read(size), relay.target)
         except (ValueError, RecursionError):
             return self.reject(400)
         relay._forward(body, self)

@@ -8,8 +8,9 @@ import subprocess
 import sys
 
 from jobs import command, read_json, write_json
-from relay import NeonRelay, RelayError
+from relay import RelayError, SurplusRelay
 from scope import GrantError, prepare
+from targets import resolve_target
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -44,7 +45,7 @@ def record_event(line, progress):
         progress["last_event"] = str(kind)[:100]
 
 
-def execute(directory, *, relay_type=NeonRelay, worker_script=None):
+def execute(directory, *, relay_type=SurplusRelay, worker_script=None):
     assignment = read_json(directory / "assignment.json")
     progress = {"answer": "", "tools": [], "last_event": "loading relay",
                 "requests": 0, "verified_responses": 0}
@@ -52,10 +53,11 @@ def execute(directory, *, relay_type=NeonRelay, worker_script=None):
     write_json(progress_file, progress)
     relay = None
     try:
+        target = resolve_target(assignment["target"])
         workspace = prepare(directory, assignment)
-        with relay_type(request_limit=assignment["request_limit"], deadline=assignment["deadline"]) as relay:
+        with relay_type(target, request_limit=assignment["request_limit"], deadline=assignment["deadline"]) as relay:
             args = {"runtime": str(directory / "runtime"), "workspace": workspace,
-                    "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
+                    "model": target.model, "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
                     "relay_port": relay.port, "relay_token": relay.token}
             worker = subprocess.Popen(command(worker_script or SCRIPTS / "workspace.py"),
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
