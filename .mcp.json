@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "delegate_to": {
+      "command": "python3",
+      "args": [
+        "-B",
+        "-E",
+        "-s",
+        "skills/delegate-to/scripts/mcp.py"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "DELEGATE_TO_STATE_DIR",
+        "DELEGATE_TO_SMOKE"
+      ]
+    }
+  }
+}
