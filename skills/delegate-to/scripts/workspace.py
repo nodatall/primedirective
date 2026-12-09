@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from processes import profile_markers
+
 CLI = Path("/Applications/OpenCode.app/Contents/Resources/opencode-cli")
 SANDBOX = "/usr/bin/sandbox-exec"
 MODEL = "gemini-4-neon"
@@ -41,6 +43,9 @@ def _profile(state, config, project, workspace, writable, outbound, listen=None)
         f'(allow file-read* file-write* file-map-executable (subpath {_rule(state)}))',
         f'(allow network-outbound (remote tcp "localhost:{outbound}"))',
     ]
+    # The host can recognize this inherited sandbox even after a shell detaches
+    # from the worker session. Both empty markers stay in read-only config.
+    rules.append(f'(deny file-read-data (literal {_rule(profile_markers(config)[1])}))')
     if listen:
         rules.append(f'(allow network-bind network-inbound (local tcp "localhost:{listen}"))')
     if workspace:
@@ -93,6 +98,8 @@ def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, brie
         (state / name).mkdir(mode=0o700, parents=True)
     (config / "opencode").mkdir(mode=0o700, parents=True)
     (config / "home").mkdir()
+    for marker in profile_markers(config):
+        marker.touch(mode=0o600)
     project.mkdir()
     settings = {
         "model": f"{PROVIDER}/{MODEL}", "shell": "/bin/sh", "update": "disable",

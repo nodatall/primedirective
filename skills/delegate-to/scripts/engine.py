@@ -1,0 +1,121 @@
+"""Run the credential-owning relay and workspace client in one supervised session."""
+
+import json
+import os
+from pathlib import Path
+import selectors
+import subprocess
+import sys
+
+from jobs import command, read_json, write_json
+from relay import NeonRelay, RelayError
+
+SCRIPTS = Path(__file__).resolve().parent
+
+
+def record_event(line, progress):
+    event = json.loads(line)
+    part = event.get("part", {})
+    kind = event.get("type")
+    if kind == "error":
+        raise RuntimeError("OpenCode reported an assignment error")
+    if kind == "text" and isinstance(part.get("text"), str):
+        answer = progress["answer"] + part["text"] + "\n"
+        if len(answer) > 131072:
+            progress["answer_truncated"] = True
+        progress["answer"] = answer[-131072:]
+    if kind == "tool_use":
+        tool = str(part.get("tool", "tool"))[:100]
+        status = str(part.get("state", {}).get("status", "unknown"))[:40]
+        item = {"tool": tool, "status": status}
+        if tool == "shell":
+            details = part.get("state", {})
+            inputs = details.get("input", {})
+            if isinstance(inputs, dict) and isinstance(inputs.get("command"), str):
+                item["command"] = inputs["command"][:1024]
+            if isinstance(details.get("output"), str):
+                item["output_tail"] = details["output"][-2048:]
+        if len(progress["tools"]) == 100:
+            progress["tools_omitted"] = progress.get("tools_omitted", 0) + 1
+        progress["tools"] = (progress["tools"] + [item])[-100:]
+        progress["last_event"] = f"{tool} {status}"
+    else:
+        progress["last_event"] = str(kind)[:100]
+
+
+def execute(directory, *, relay_type=NeonRelay, worker_script=None):
+    assignment = read_json(directory / "assignment.json")
+    progress = {"answer": "", "tools": [], "last_event": "loading relay",
+                "requests": 0, "verified_responses": 0}
+    progress_file = directory / "progress.json"
+    write_json(progress_file, progress)
+    relay = None
+    try:
+        with relay_type(request_limit=assignment["request_limit"], deadline=assignment["deadline"]) as relay:
+            args = {"runtime": str(directory / "runtime"), "workspace": assignment.get("workspace"),
+                    "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
+                    "relay_port": relay.port, "relay_token": relay.token}
+            worker = subprocess.Popen(command(worker_script or SCRIPTS / "workspace.py"),
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.DEVNULL)
+            worker.stdin.write(json.dumps(args).encode())
+            worker.stdin.close()
+            pending = bytearray()
+            with worker.stdout, selectors.DefaultSelector() as io:
+                io.register(worker.stdout, selectors.EVENT_READ)
+                while io.get_map():
+                    if relay.failure:
+                        raise RelayError(relay.failure)
+                    changed = (progress["requests"] != relay.requests
+                               or progress["verified_responses"] != len(relay.receipts))
+                    events = io.select(.15)
+                    if not events and worker.poll() is not None:
+                        # A detached shell can retain the write end after the CLI
+                        # exits. Drain available events, then let the guardian
+                        # stop descendants even if the pipe never reaches EOF.
+                        if pending:
+                            record_event(pending, progress)
+                        break
+                    for key, _ in events:
+                        chunk = os.read(key.fd, 65536)
+                        if chunk:
+                            pending.extend(chunk)
+                        else:
+                            io.unregister(key.fd)
+                            if pending:
+                                pending.extend(b"\n")
+                        if len(pending) > 16 * 1024 * 1024:
+                            raise RuntimeError("OpenCode event exceeded the size limit")
+                        lines = pending.split(b"\n")
+                        pending = lines.pop()
+                        for line in lines:
+                            if line.strip():
+                                record_event(line, progress)
+                                changed = True
+                    if changed:
+                        progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
+                                        last_route=relay.receipts[-1] if relay.receipts else None)
+                        write_json(progress_file, progress)
+            if relay.failure:
+                raise RelayError(relay.failure)
+            if worker.wait() or not progress["answer"].strip():
+                raise RuntimeError("OpenCode exited without a completed answer")
+            if not relay.requests or relay.requests != len(relay.receipts):
+                raise RelayError("model response evidence incomplete")
+            progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
+                            last_route=relay.receipts[-1])
+            write_json(progress_file, progress)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        # Only fixed diagnostics leave this process. JSON input and credentials
+        # must never end up in protocol errors or persisted exception traces.
+        if relay is not None:
+            progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
+                            last_route=relay.receipts[-1] if relay.receipts else None)
+        progress["error"] = str(exc) if type(exc) in (RelayError, RuntimeError) else "local worker failed"
+        write_json(progress_file, progress)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(execute(Path(sys.argv[1])))
