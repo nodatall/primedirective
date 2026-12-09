@@ -75,14 +75,25 @@ def build(repo, private, spec, sealed, output=None):
 
 
 @contextmanager
-def index_lock(admin):
+def index_lock(admin, job_id):
+    # The worktree lease excludes a live handoff. Only a lock hard-linked to
+    # this job's private marker can be ours after an abrupt process exit.
     lock = admin / "index.lock"
-    with lock.open("xb") as stream:
+    owner = admin / f"delegate-to-{job_id}.index-owner"
+    if owner.exists():
+        if lock.exists() and os.path.samestat(owner.lstat(), lock.lstat()):
+            lock.unlink()
+        # After a successful install this link may point at the real index.
+        # Never reopen it for writing.
+        owner.unlink()
+    with owner.open("xb") as stream:
         try:
-            yield stream
+            os.link(owner, lock)
+            yield lock, stream
         finally:
-            if lock.exists() and os.path.samestat(lock.stat(), os.fstat(stream.fileno())):
+            if lock.exists() and os.path.samestat(lock.lstat(), os.fstat(stream.fileno())):
                 lock.unlink()
+            owner.unlink(missing_ok=True)
 
 
 def commit_identity(repo):
@@ -98,30 +109,77 @@ def commit_identity(repo):
     return identity
 
 
-def commit(repo, private, spec, tree_id, message):
+def prepare_commit(repo, private, spec, tree_id, message):
+    # Feed only the reviewed tree and its objects to the shared store. These
+    # plumbing commands never run add, checkout, filters or repository hooks.
+    identity = commit_identity(repo)
+    pack = git(private, "pack-objects", "--stdout", "--revs",
+               data=f"{tree_id}\n^{spec['base']}\n".encode())
+    git(repo, "index-pack", "--stdin", data=pack)
+    return git(repo, "commit-tree", tree_id, "-p", spec["base"],
+               data=message.encode(), env=identity).decode().strip()
+
+
+def original_index(admin):
+    # A staged revert after the install can look exactly like the base tree.
+    # Never overwrite an index another Git operation installed in the meantime.
+    info = (admin / "index").stat()
+    return [info.st_dev, info.st_ino, info.st_ctime_ns]
+
+
+def commit(directory, repo, spec, tree_id, message):
     if not isinstance(message, str) or not message.strip():
         raise ValueError("a parent-approved commit message is required")
+    tree_id = oid(tree_id)
     admin = Path(spec["identity"][0])
-    identity = commit_identity(repo)
-    with index_lock(admin) as lock:
-        check_worktree(repo, spec)
-        if index(repo) != tree(repo, spec["base"]):
-            raise ValueError("index differs from assignment base")
-        # Feed only the verified tree and its objects to the shared store.
-        # The commit, ref CAS and index installation never run add, checkout,
-        # filters or repository hooks. Other working changes remain unstaged.
-        pack = git(private, "pack-objects", "--stdout", "--revs",
-                   data=f"{tree_id}\n^{spec['base']}\n".encode())
-        git(repo, "index-pack", "--stdin", data=pack)
-        revision = git(repo, "commit-tree", tree_id, "-p", spec["base"],
-                       data=message.encode(), env=identity).decode().strip()
-        with (private / "index").open("rb") as prepared:
-            shutil.copyfileobj(prepared, lock)
-        lock.flush()
-        os.fsync(lock.fileno())
-        git(repo, "update-ref", spec["ref"], revision, spec["base"])
-        os.replace(lock.name, admin / "index")
-    return revision
+    pending = directory / "commit-pending.json"
+    receipt = directory / "commit.json"
+    saved = receipt if receipt.exists() else pending
+    record = read_json(saved) if saved.exists() else None
+    head = git(repo, "rev-parse", "--verify", "HEAD").decode().strip()
+    revision = record["revision"] if record else None
+    check_worktree(repo, spec, head=revision if head == revision else spec["base"])
+    if record:
+        body = git(repo, "cat-file", "commit", oid(revision)).partition(b"\n\n")[2]
+        if record["tree"] != tree_id or body != message.encode():
+            raise ValueError("retry must match the approved tree and commit message")
+        if receipt.exists():
+            if head != revision:
+                raise ValueError("completed handoff revision differs from worktree")
+            return record
+
+    with index_lock(admin, directory.name) as (lock, stream), isolated_git(repo) as private:
+        check_worktree(repo, spec, head=head)
+        staged = index(repo)
+        installed = head == revision and staged == tree(repo, tree_id)
+        if not installed:
+            if staged != tree(repo, spec["base"]) or (record and record["index"] != original_index(admin)):
+                raise ValueError("index differs from assignment base")
+            if head == spec["base"]:
+                candidate_tree = build(repo, private, spec, read_json(directory / "sealed.json"))
+                if candidate_tree != tree_id:
+                    raise ValueError("tree differs from parent-reviewed changes")
+                if not record:
+                    revision = prepare_commit(repo, private, spec, tree_id, message)
+                    # Persist the exact object before the ref may advance. Only
+                    # commit.json, written after index reconciliation, permits push.
+                    write_json(pending, {"tree": tree_id, "revision": revision, "index": original_index(admin)})
+            else:
+                # The ref already advanced. Recover the exact tree from the
+                # shared object store, preserving all later working edits.
+                git(private, "read-tree", tree_id)
+            with (private / "index").open("rb") as prepared:
+                shutil.copyfileobj(prepared, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+            if head == spec["base"]:
+                git(repo, "update-ref", spec["ref"], revision, spec["base"])
+            check_worktree(repo, spec, head=revision)
+            os.replace(lock, admin / "index")
+    result = {"revision": revision, "tree": tree_id}
+    write_json(receipt, result)
+    pending.unlink(missing_ok=True)
+    return result
 
 
 def push(repo, private, spec, revision):
@@ -171,6 +229,8 @@ def run(root, job_id, action, *, tree_id=None, message=None, revision=None, outp
         repo = Path(spec["workspace"])
         if action == "push":
             revision = oid(revision)
+            if not (directory / "commit.json").is_file():
+                raise ValueError("push requires a completed commit handoff")
             record = read_json(directory / "commit.json")
             if record["revision"] != revision:
                 raise ValueError("commit differs from approved handoff")
@@ -178,19 +238,16 @@ def run(root, job_id, action, *, tree_id=None, message=None, revision=None, outp
             with isolated_git(repo) as private:
                 push(repo, private, spec, revision)
             return {"pushed": revision, "ref": spec["git"]["push"]["ref"]}
-        check_worktree(repo, spec)
         if not (directory / "sealed.json").exists():
             raise ValueError("no valid sealed changes for this job")
+        if action == "commit":
+            return commit(directory, repo, spec, tree_id, message)
+        if action != "inspect":
+            raise ValueError("unknown handoff action")
+        check_worktree(repo, spec)
         with isolated_git(repo) as private:
             candidate_tree = build(repo, private, spec, read_json(directory / "sealed.json"), output)
-            if action == "inspect":
-                return {"tree": candidate_tree, "base": spec["base"], "ref": spec["ref"]}
-            if action != "commit" or candidate_tree != oid(tree_id):
-                raise ValueError("tree differs from parent-reviewed changes")
-            revision = commit(repo, private, spec, candidate_tree, message)
-            result = {"revision": revision, "tree": candidate_tree}
-            write_json(directory / "commit.json", result)
-            return result
+            return {"tree": candidate_tree, "base": spec["base"], "ref": spec["ref"]}
 
 
 if __name__ == "__main__":

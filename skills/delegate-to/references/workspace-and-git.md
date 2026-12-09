@@ -27,4 +27,6 @@ Read the diff from `inspect`, reconcile it with the worktree and checks, and use
 python3 -B "$skill_dir/scripts/handoff.py" push "$job_id" --revision "$revision"
 ```
 
+After an interrupted commit, repeat the same `commit` command with the original job ID, tree and message. Recovery rejects conflicting branch or index changes and preserves them.
+
 Report the actual revision, push outcome and any changes left in the worktree. If the helper rejects the handoff, report its reason and preserve the worktree.
