@@ -1,0 +1,230 @@
+"""Permanent regression checks for grant boundaries and parent-authorized Git actions."""
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from test_jobs import Bridge, HERE
+sys.path.insert(0, str(HERE.parent / "scripts"))
+import handoff
+import jobs
+import scope
+
+
+def git(repo, *args):
+    return subprocess.check_output(["/usr/bin/git", "-C", str(repo), *args], text=True).strip()
+
+
+class Scope(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        (self.root / "offset").write_text("0")
+        self.repo = self.root / "source"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "config", "user.name", "Fixture")
+        git(self.repo, "config", "user.email", "fixture@example.invalid")
+        for name, value in (("tracked", "original\n"), ("other", "unrelated\n"), (".gitignore", "secret\n")):
+            (self.repo / name).write_text(value)
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-qm", "first")
+        self.first = git(self.repo, "rev-parse", "HEAD")
+        (self.repo / "tracked").write_text("committed\n")
+        git(self.repo, "commit", "-qam", "second")
+        self.base = git(self.repo, "rev-parse", "HEAD")
+        self.work = self.root / "implementation"
+        git(self.repo, "worktree", "add", "-q", "-b", "task", str(self.work))
+        self.owner = Bridge(self.root)
+        self.addCleanup(self.owner.close)
+        self.storage = self.root / "jobs"
+
+    def spec(self, **extra):
+        return dict(target="neon", brief="fixture", mode="implement", workspace=str(self.work),
+                    ref="refs/heads/task", base=self.base) | extra
+
+    def until(self, predicate):
+        end = time.monotonic() + 15
+        while time.monotonic() < end:
+            result = predicate()
+            if result:
+                return result
+            time.sleep(.03)
+        self.fail("job did not reach expected state")
+
+    def terminal(self, job):
+        def read():
+            value = self.owner.tool("result", job_id=job)
+            return value if value["state"] not in jobs.PENDING else None
+        return self.until(read)
+
+    def start_impl(self, **kwargs):
+        job = self.owner.tool("start", **self.spec(**kwargs))["job_id"]
+        self.until(lambda: (self.work / "ready").exists())
+        return job
+
+    def test_selected_review_and_stable_dirty_snapshot(self):
+        (self.repo / "tracked").write_text("staged\n")
+        git(self.repo, "add", "tracked")
+        (self.repo / "tracked").write_text("dirty\n")
+        (self.repo / "plan").write_text("selected untracked\n")
+        (self.repo / "unspecified").write_text("excluded")
+        (self.repo / "secret").write_text("ignored")
+        outside = self.root / "outside"
+        outside.write_text("external material")
+        (self.repo / "link").symlink_to(outside)
+        original_index = (self.repo / ".git/index").read_bytes()
+        args = dict(target="neon", brief="review", mode="review", workspace=str(self.repo), base=self.base,
+                    paths=["tracked"], untracked=["plan", "link"], working_copy=True, compare=self.first)
+        hold = self.root / "hold-review"
+        hold.touch()
+        job = self.owner.tool("start", **args)["job_id"]
+        self.until(lambda: (self.root / "review-ready").exists())
+        snapshot = self.storage / job / "snapshot"
+        self.assertEqual((snapshot / "tracked").read_text(), "dirty\n")
+        (self.repo / "tracked").write_text("changed by owner\n")
+        self.assertEqual((snapshot / "tracked").read_text(), "dirty\n")
+        hold.unlink()
+        result = self.terminal(job)
+        self.assertEqual(result["state"], "completed", result)
+        self.assertFalse(snapshot.exists())
+        receipt = json.loads(Path(result["review_receipt"]).read_text())
+        self.assertEqual(receipt["tracked"]["sha256"], hashlib.sha256(b"dirty\n").hexdigest())
+        self.assertNotIn("dirty", str(receipt))
+        files = json.loads(result["answer"])
+        self.assertEqual(set(files), {"tracked", "plan", ".delegate-review/committed.diff",
+                                     ".delegate-review/staged.diff", ".delegate-review/working.diff"})
+        self.assertEqual(files["tracked"], "dirty\n")
+        self.assertIn("+committed", files[".delegate-review/committed.diff"])
+        self.assertIn("+staged", files[".delegate-review/staged.diff"])
+        self.assertIn("+dirty", files[".delegate-review/working.diff"])
+        self.assertNotIn("external material", str(files))
+        self.assertEqual((self.repo / ".git/index").read_bytes(), original_index)
+        self.assertEqual((self.repo / "tracked").read_text(), "changed by owner\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            whole = jobs.assignment_spec(**(args | {"paths": ["."], "working_copy": False}))
+            snap = Path(scope.snapshot(Path(tmp), whole))
+            (self.repo / "plan").write_text("later")
+            self.assertEqual((snap / "plan").read_text(), "selected untracked\n")
+            self.assertEqual((snap / "tracked").read_text(), "committed\n")
+            self.assertTrue((snap / "other").is_file())
+            self.assertFalse((snap / ".git").exists())
+        for extra in ({"paths": ["../outside"]}, {"paths": [".git/index"]}, {"paths": ["unspecified"]},
+                      {"untracked": ["secret"]}, {"base": self.first}, {"git": {"paths": ["tracked"]}}):
+            rejected = self.owner.tool("start", **(args | extra))
+            if "job_id" in rejected:
+                result = self.terminal(rejected["job_id"])
+                self.assertEqual((result["state"], result["requests"]), ("failed", 0), extra)
+            else:
+                self.assertIn("error", rejected)
+
+    def test_host_identity_and_nested_grants(self):
+        git(self.repo, "config", "--unset", "user.name")
+        git(self.repo, "config", "--unset", "user.email")
+        home = self.root / "parent-home"
+        home.mkdir()
+        (home / ".gitconfig").write_text("[user]\nname = Parent\nemail = parent@example.invalid\n")
+        with patch.dict(os.environ, {"HOME": str(home)}):
+            self.assertEqual(handoff.commit_identity(self.work)["GIT_AUTHOR_EMAIL"], "parent@example.invalid")
+        outer = jobs.assignment_spec(**self.spec())
+        nested = self.work / "nested"
+        git(self.repo, "worktree", "add", "-q", "-b", "nested", str(nested))
+        inner = jobs.assignment_spec(**self.spec(workspace=str(nested), ref="refs/heads/nested"))
+        for granted, denied in ((outer, inner), (inner, outer)):
+            with scope.lease(granted), self.assertRaisesRegex(ValueError, "in use"), scope.lease(denied):
+                self.fail("nested writable leases overlap")
+
+    def test_denied_path_ancestors(self):
+        (self.repo / "dir").symlink_to(self.root)
+        (self.root / "file").write_text("external")
+        with self.assertRaises(OSError):
+            scope.local_file(self.repo, "dir/file")
+
+    def test_exact_commit_and_push_to_local_bare_remote(self):
+        bare = self.root / "remote.git"
+        git(self.root, "init", "--bare", "-q", str(bare))
+        git(self.repo, "remote", "add", "fixture", str(bare))
+        git(self.repo, "push", "-q", "fixture", "HEAD:refs/heads/approved")
+        marker = self.root / "hook-wrote-outside"
+        hook_dir = self.root / "hooks"
+        hook_dir.mkdir()
+        for hook in ("pre-commit", "post-commit", "reference-transaction", "pre-push", "pre-receive"):
+            path = hook_dir / hook
+            path.write_text(f"#!/bin/sh\necho \"$0:$PWD\" >> '{marker}'\n")
+            path.chmod(0o755)
+        for root in (bare, self.repo):
+            git(root, "config", "core.hooksPath", str(hook_dir))
+        grant = {"paths": ["tracked", "new"], "push": {"remote": "fixture", "url": str(bare),
+                 "ref": "refs/heads/approved", "expected": self.base}}
+        job = self.start_impl(git=grant, brief="git fixture")
+        with self.assertRaisesRegex(ValueError, "quiescent"):
+            handoff.run(self.storage, job, "inspect")
+        second = Bridge(self.root)
+        self.addCleanup(second.close)
+        self.assertIn("in use", second.tool("start", **self.spec())["error"])
+        self.assertEqual((self.work / "tracked").read_text(), "approved edit\n")
+        self.assertEqual((self.repo / "tracked").read_text(), "committed\n")
+        self.assertEqual(git(self.repo, "rev-parse", "refs/heads/task"), self.base)
+        self.assertFalse((self.repo / "unauthorized").exists())
+        (self.work / "finish").touch()
+        self.assertEqual(self.terminal(job)["state"], "completed")
+        stream = io.BytesIO()
+        expected = handoff.run(self.storage, job, "inspect", output=stream)["tree"]
+        self.assertIn(b"approved edit", stream.getvalue())
+        self.assertNotIn(b"leave local", stream.getvalue())
+        (self.work / "new").write_text("substitution")
+        with self.assertRaisesRegex(ValueError, "changed after"):
+            handoff.run(self.storage, job, "commit", tree_id=expected, message="verified")
+        (self.work / "new").write_text("approved new\n")
+        git(self.work, "add", "other")
+        with self.assertRaisesRegex(ValueError, "index differs"):
+            handoff.run(self.storage, job, "commit", tree_id=expected, message="verified")
+        git(self.work, "restore", "--staged", "other")
+        with self.assertRaisesRegex(ValueError, "tree differs"):
+            handoff.run(self.storage, job, "commit", tree_id=self.base, message="verified")
+        (self.work / ".gitattributes").write_text("tracked filter=fixture\n")
+        git(self.repo, "config", "filter.fixture.clean", f"echo filter >> '{marker}'; cat")
+        revision = handoff.run(self.storage, job, "commit", tree_id=expected, message="verified")["revision"]
+        git(self.repo, "remote", "set-url", "--push", "fixture", str(self.root))
+        with self.assertRaisesRegex(ValueError, "destination differs"):
+            handoff.run(self.storage, job, "push", revision=revision)
+        git(self.repo, "remote", "set-url", "--push", "fixture", str(bare))
+        git(bare, "-c", "core.hooksPath=/dev/null", "update-ref", "refs/heads/approved", self.first)
+        with self.assertRaises(ValueError):
+            handoff.run(self.storage, job, "push", revision=revision)
+        git(bare, "-c", "core.hooksPath=/dev/null", "update-ref", "refs/heads/approved", self.base)
+        self.assertEqual(handoff.run(self.storage, job, "push", revision=revision)["pushed"], revision)
+        self.assertEqual(git(bare, "for-each-ref", "--format=%(refname)"), "refs/heads/approved")
+        self.assertEqual(git(bare, "diff", "--name-only", self.base, revision).splitlines(), ["new", "tracked"])
+        self.assertEqual(git(bare, "show", revision + ":other"), "unrelated")
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(git(self.work, "diff", "--cached", "--name-only"), "")
+        self.assertFalse(marker.exists(), marker.read_text() if marker.exists() else "")
+
+    def test_scope_denials_and_edits_only_handoff(self):
+        for extra in ({"workspace": str(self.repo)}, {"base": self.first}, {"ref": "refs/heads/main"},
+                      {"paths": ["."]}, {"git": {"paths": ["."]}}, {"git": {"paths": [".git/config"]}}):
+            self.assertIn("error", self.owner.tool("start", **self.spec(**extra)), extra)
+        (self.work / "secret").write_text("ignored at start")
+        job = self.owner.tool("start", **self.spec())["job_id"]
+        result = self.terminal(job)
+        self.assertEqual((result["state"], result["requests"]), ("failed", 0))
+        (self.work / "secret").unlink()
+        job = self.start_impl()
+        (self.work / "finish").touch()
+        self.assertEqual(self.terminal(job)["state"], "completed")
+        with self.assertRaisesRegex(ValueError, "no authorized"):
+            handoff.run(self.storage, job, "inspect")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -58,9 +58,15 @@ class Lifecycle(unittest.TestCase):
 
     def start(self, name, *, owner=None, brief="fixture", **kwargs):
         workspace = self.root / name
-        workspace.mkdir()
+        source = self.root / "fixture-source"
+        if not source.exists():
+            subprocess.run(["git", "init", "-q", str(source)], check=True)
+            subprocess.run(["git", "-C", str(source), "-c", "user.name=test", "-c",
+                            "user.email=test@example.invalid", "commit", "--allow-empty", "-qm", "base"], check=True)
+        subprocess.run(["git", "-C", str(source), "worktree", "add", "-q", "-b", name, str(workspace)], check=True)
+        base = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
         job = (owner or self.owner).tool("start", target="neon", mode="implement",
-                                        workspace=str(workspace), brief=brief, **kwargs)
+                                        workspace=str(workspace), brief=brief, base=base, ref="refs/heads/" + name, **kwargs)
         self.assertEqual(job["state"], "queued", job)
         return job["job_id"], workspace
 

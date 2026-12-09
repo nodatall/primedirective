@@ -1,5 +1,6 @@
 """Local per-job state and lifecycle for the stdio delegate bridge."""
 
+from contextlib import nullcontext
 import fcntl
 import json
 import math
@@ -15,6 +16,7 @@ import sys
 import time
 
 from processes import JobProcesses
+from scope import authorize, lease
 
 SCRIPTS = Path(__file__).resolve().parent
 PENDING = {"queued", "running", "stopping"}
@@ -32,7 +34,8 @@ def write_json(path, value):
     temp.replace(path)
 
 
-def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None):
+def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None, *, base=None, ref=None,
+                    paths=None, untracked=None, working_copy=False, compare=None, git=None):
     if target != "neon":
         raise ValueError("target must be neon")
     if mode not in ("question", "review", "implement"):
@@ -52,8 +55,10 @@ def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None):
         if (type(duration_seconds) not in (int, float) or not 0 < duration_seconds <= sys.float_info.max
                 or not math.isfinite(duration_seconds)):
             raise ValueError("duration_seconds must be positive and finite")
-    return {"target": target, "mode": mode, "brief": brief, "workspace": workspace,
+    spec = {"target": target, "mode": mode, "brief": brief, "workspace": workspace,
             "duration_seconds": duration_seconds}
+    return authorize(spec, base=base, ref=ref, paths_arg=paths, untracked=untracked,
+                     working_copy=working_copy, compare=compare, git_grant=git)
 
 
 def command(script, *args):
@@ -89,23 +94,34 @@ class Jobs:
                     deadline=None if duration is None else started + duration)
         job_id = secrets.token_hex(16)
         directory = self.root / job_id
-        directory.mkdir(mode=0o700)
         status = {"job_id": job_id, "state": "queued", "target": spec["target"], "mode": spec["mode"],
                   "started_at": time.time(), "duration_seconds": duration, "elapsed_seconds": 0}
         # flock is attached to the open file description inherited by the
         # guardian, independent of the MCP server's lifetime and PID reuse.
-        with (directory / "lock").open("x") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            try:
-                write_json(directory / "assignment.json", spec)
-                write_json(directory / "status.json", status)
-                worker = subprocess.Popen(command(self.guardian_script, directory, lock.fileno(), started),
-                                          stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                                          stderr=subprocess.DEVNULL, pass_fds=(lock.fileno(),),
-                                          start_new_session=True)
-            except BaseException:
-                shutil.rmtree(directory)
-                raise
+        with (lease(spec) if spec["mode"] == "implement" else nullcontext((None, []))) as (grant_lock, path_locks):
+            directory.mkdir(mode=0o700)
+            with (directory / "lock").open("x") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                try:
+                    write_json(directory / "assignment.json", spec)
+                    write_json(directory / "status.json", status)
+                    inherited = [lock.fileno(), *path_locks]
+                    if grant_lock:
+                        grant_lock.seek(0)
+                        grant_lock.truncate()
+                        grant_lock.write(str(directory))
+                        grant_lock.flush()
+                        inherited.append(grant_lock.fileno())
+                    worker = subprocess.Popen(command(self.guardian_script, directory, lock.fileno(), started, *inherited[1:]),
+                                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.DEVNULL, pass_fds=inherited,
+                                              start_new_session=True)
+                except BaseException:
+                    if grant_lock:
+                        grant_lock.seek(0)
+                        grant_lock.truncate()
+                    shutil.rmtree(directory)
+                    raise
         self.owned[job_id] = worker
         return status
 
@@ -155,6 +171,8 @@ class Jobs:
             if worker is not None and worker.poll() is not None:
                 worker.stdin.close()
                 del self.owned[job_id]
+        if result and state["state"] == "completed" and state["mode"] == "review":
+            state["review_receipt"] = str(directory / "review-inputs.json")
         return state
 
     def cancel(self, job_id):
@@ -177,7 +195,7 @@ class Jobs:
         self.owned.clear()
 
 
-def supervise(directory, started, *, clock=time.monotonic, engine_script=None):
+def supervise(directory, started, *, clock=time.monotonic, engine_script=None, grant_fds=()):
     state_file = directory / "status.json"
     state = read_json(state_file)
     assignment = read_json(directory / "assignment.json")
@@ -232,15 +250,30 @@ def supervise(directory, started, *, clock=time.monotonic, engine_script=None):
                 (family or JobProcesses(engine.pid, directory / "runtime/config")).stop(engine)
             if (directory / "runtime").exists():
                 shutil.rmtree(directory / "runtime")
-            (directory / "assignment.json").unlink(missing_ok=True)
+            if phase == "completed" and assignment.get("git"):
+                from handoff import seal
+                seal(directory, assignment)
+            if (directory / "snapshot").exists():
+                shutil.rmtree(directory / "snapshot")
+            if assignment["mode"] == "question":
+                (directory / "assignment.json").unlink(missing_ok=True)
+            else:
+                fields = ("target", "mode", "workspace", "base", "ref", "identity", "git",
+                          "paths", "untracked", "compare", "working_copy")
+                write_json(directory / "assignment.json", {k: assignment[k] for k in fields if k in assignment})
             (directory / "execution-started").unlink(missing_ok=True)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             phase = "cleanup_failed"
             state["error"] = "could not confirm job shutdown and runtime cleanup"
+        # The persistent lease still names this stopping record. Release the
+        # OS locks before publishing completion, making a handoff immediately
+        # available the moment completed is observed.
+        for fd in grant_fds:
+            os.close(fd)
         record(phase)
 
 
 if __name__ == "__main__":
     os.umask(0o077)
     # Inherited lock fd remains open until the final status has been persisted.
-    supervise(Path(sys.argv[1]), float(sys.argv[3]))
+    supervise(Path(sys.argv[1]), float(sys.argv[3]), grant_fds=map(int, sys.argv[4:]))

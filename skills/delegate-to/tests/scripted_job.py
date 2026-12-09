@@ -59,7 +59,7 @@ def workspace():
     for marker in profile_markers(config):
         marker.touch()
     repo = Path(spec["workspace"]) if spec["workspace"] else None
-    if repo is not None:
+    if repo is not None and spec["writable"]:
         # Native shells may daemonize and get reparented before the first scan.
         shell = ["/bin/sh", "-c",
                  'i=0; while [ "$i" -lt 500 ]; do echo x >> "$1"; sleep .05; i=$((i+1)); done',
@@ -77,6 +77,15 @@ def workspace():
             child = subprocess.Popen(shell, process_group=0, stdin=subprocess.DEVNULL,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         (repo / "pid").write_text(str(child.pid))
+        if spec["brief"] == "git fixture":
+            edit = 'printf "approved edit\\n" >tracked && printf "approved new\\n" >new && printf "leave local\\n" >other'
+            command = ["/bin/sh", "-c", edit]
+            if sys.platform == "darwin":
+                neighboring = Path(os.environ["FIXTURE_CONTROL"]) / "source"
+                check = ' && ! cat .git && ! cat "$1/.git/config" && ! (echo changed >"$1/unauthorized")'
+                command = ["/usr/bin/sandbox-exec", "-p", profile, "/bin/sh", "-c",
+                           edit + check, "edit", str(neighboring)]
+            subprocess.run(command, cwd=repo, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(1 if spec["brief"] == "one call" else 14):
         body = json.dumps({"model": relay.MODEL, "messages": [{"role": "user", "content": "fixture"}]}).encode()
         request = urllib.request.Request(f"http://127.0.0.1:{spec['relay_port']}{relay.CHAT}", data=body,
@@ -85,6 +94,23 @@ def workspace():
         with urllib.request.urlopen(request, timeout=3) as response:
             response.read()
     print(json.dumps({"type": "tool_use", "part": {"tool": "shell", "state": {"status": "completed"}}}), flush=True)
+    if repo is not None and not spec["writable"]:
+        control = Path(os.environ["FIXTURE_CONTROL"])
+        (control / "review-ready").touch()
+        while (control / "hold-review").exists():
+            time.sleep(.02)
+        summary = {str(f.relative_to(repo)): f.read_text() for f in repo.rglob("*") if f.is_file()}
+        if sys.platform == "darwin":
+            state, project = root / "state", root / "project"
+            state.mkdir()
+            project.mkdir()
+            profile = _profile(state, config, project, repo, False, spec["relay_port"])
+            check = 'cat "$1" >/dev/null && ! (echo changed >"$1") && echo checked >"$2" && ! cat "$3"'
+            subprocess.run(["/usr/bin/sandbox-exec", "-p", profile, "/bin/sh", "-c", check, "review",
+                            str(repo / "tracked"), str(state / "test"), str(root.parent / "assignment.json")],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(json.dumps({"type": "text", "part": {"text": json.dumps(summary)}}), flush=True)
+        return
     if repo is not None:
         (repo / "ready").touch()
         while not (repo / "finish").exists():
@@ -103,4 +129,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 2:
         sys.exit(engine.execute(Path(sys.argv[1]), relay_type=Model, worker_script=HERE))
     else:
-        jobs.supervise(Path(sys.argv[1]), float(sys.argv[3]), clock=clock, engine_script=HERE)
+        jobs.supervise(Path(sys.argv[1]), float(sys.argv[3]), clock=clock, engine_script=HERE, grant_fds=map(int, sys.argv[4:]))

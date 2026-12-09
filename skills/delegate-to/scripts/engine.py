@@ -9,6 +9,7 @@ import sys
 
 from jobs import command, read_json, write_json
 from relay import NeonRelay, RelayError
+from scope import GrantError, prepare
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -51,8 +52,9 @@ def execute(directory, *, relay_type=NeonRelay, worker_script=None):
     write_json(progress_file, progress)
     relay = None
     try:
+        workspace = prepare(directory, assignment)
         with relay_type(request_limit=assignment["request_limit"], deadline=assignment["deadline"]) as relay:
-            args = {"runtime": str(directory / "runtime"), "workspace": assignment.get("workspace"),
+            args = {"runtime": str(directory / "runtime"), "workspace": workspace,
                     "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
                     "relay_port": relay.port, "relay_token": relay.token}
             worker = subprocess.Popen(command(worker_script or SCRIPTS / "workspace.py"),
@@ -111,7 +113,7 @@ def execute(directory, *, relay_type=NeonRelay, worker_script=None):
         if relay is not None:
             progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
                             last_route=relay.receipts[-1] if relay.receipts else None)
-        progress["error"] = str(exc) if type(exc) in (RelayError, RuntimeError) else "local worker failed"
+        progress["error"] = str(exc) if type(exc) in (GrantError, RelayError, RuntimeError) else "local worker failed"
         write_json(progress_file, progress)
         return 1
     return 0

@@ -6,6 +6,8 @@ import sys
 
 from jobs import Jobs
 
+FILE_LIST = {"type": "array", "minItems": 1, "items": {"type": "string"}}
+
 TOOLS = [
     {"name": "start", "description": "Start an authorized Neon assignment and return its job ID.",
      "inputSchema": {"type": "object", "additionalProperties": False,
@@ -15,6 +17,18 @@ TOOLS = [
                          "mode": {"type": "string", "enum": ["question", "review", "implement"]},
                          "brief": {"type": "string", "minLength": 1},
                          "workspace": {"type": "string", "description": "Approved absolute assignment directory."},
+                         "base": {"type": "string", "description": "Full commit ID required for review and implement."},
+                         "ref": {"type": "string", "description": "Full assigned implementation branch ref."},
+                         "paths": {**FILE_LIST, "description": "Review tracked file names, or [\".\"] for all tracked."},
+                         "untracked": {**FILE_LIST, "description": "Explicit non-ignored untracked review files."},
+                         "compare": {"type": "string", "description": "Review committed diff from this full commit to base."},
+                         "working_copy": {"type": "boolean", "description": "Review dirty tracked contents at base HEAD with staged and unstaged evidence."},
+                         "git": {"type": "object", "additionalProperties": False, "required": ["paths"],
+                                 "properties": {"paths": {**FILE_LIST, "description": "Exact paths authorized for parent commit."},
+                                                "push": {"type": "object", "required": ["remote", "url", "ref", "expected"],
+                                                         "additionalProperties": False, "properties": {
+                                                             "remote": {"type": "string"}, "url": {"type": "string"},
+                                                             "ref": {"type": "string"}, "expected": {"type": ["string", "null"]}}}}},
                          "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
                      }}},
     *[{"name": name, "description": description,
