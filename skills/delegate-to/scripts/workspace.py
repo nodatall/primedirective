@@ -77,7 +77,7 @@ def _check_workspace(path):
                 raise ValueError("workspace must contain isolated regular files")
 
 
-def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, model, brief):
+def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, model, brief, review=False):
     """Stream CLI JSON to stdout. Caller owns the job process group and its deadline."""
     if platform.system() != "Darwin" or CLI.with_suffix(".version").read_text().strip() != "2.4.6":
         raise RuntimeError("verified runner requires macOS and bundled OpenCode 2.4.6")
@@ -117,6 +117,8 @@ def run_workspace(*, runtime, workspace, writable, relay_port, relay_token, mode
     if workspace:
         for action in ["external_directory", "read", "glob", "grep", "shell"] + (["edit", "write"] if writable else []):
             settings["policies"].append({"action": "tool.use", "resource": f"{action}:*", "effect": "allow"})
+    if review:
+        settings["agents"] = {"title": {"disabled": True}}
     (config / "opencode/opencode.json").write_text(json.dumps(settings))
     env = {
         "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "HOME": str(config / "home"),

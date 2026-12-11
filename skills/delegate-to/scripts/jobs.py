@@ -22,6 +22,7 @@ from targets import resolve_target
 SCRIPTS = Path(__file__).resolve().parent
 PENDING = {"queued", "running", "stopping"}
 JOB_ID = re.compile(r"[0-9a-f]{32}\Z")
+INCOMPLETE = 2
 
 
 def read_json(path):
@@ -171,8 +172,10 @@ class Jobs:
             if worker is not None and worker.poll() is not None:
                 worker.stdin.close()
                 del self.owned[job_id]
-        if result and state["state"] == "completed" and state["mode"] == "review":
-            state["review_receipt"] = str(directory / "review-inputs.json")
+        if result and state["state"] not in PENDING and state["mode"] == "review":
+            receipt = directory / "review-inputs.json"
+            if receipt.is_file():
+                state["review_receipt"] = str(receipt)
         return state
 
     def cancel(self, job_id):
@@ -233,7 +236,10 @@ def supervise(directory, started, *, clock=time.monotonic, engine_script=None, g
                 family.session = engine.pid
                 record("running")
             if engine is not None and engine.poll() is not None:
-                phase = "completed" if engine.returncode == 0 else "failed"
+                if engine.returncode == 0:
+                    phase = "completed"
+                elif engine.returncode == INCOMPLETE and assignment["mode"] == "review":
+                    phase = "incomplete"
                 break
             if clock() - started >= state["elapsed_seconds"] + 5:
                 record(state["state"])

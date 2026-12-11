@@ -31,7 +31,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 
 | Skill | What it does |
 | --- | --- |
-| `deliver` | Use `$deliver` for the main planning, implementation, and review workflow. After you talk through what you want to build, it turns the conversation into a plain Markdown plan with checkboxes, optionally runs `--deep-research` or `--pro-analysis`, improves the plan, shows it for review, then implements it task by task with focused subagents, commits, validation, and final review. Use `--fast` only when you want to skip the initial plan-review pause. Add `--no-artifacts` to use planning and review documents normally, then delete them after successful completion instead of archiving. |
+| `deliver` | Use `$deliver` for the main planning, implementation, and review workflow. After you talk through what you want to build, it turns the conversation into a plain Markdown plan with checkboxes, optionally runs `--deep-research`, `--pro-analysis`, or `--neon-analysis`, improves the plan, shows it for review, then implements it task by task with focused subagents, commits, validation, and final review. Use `--fast` only when you want to skip the initial plan-review pause. Add `--no-artifacts` to use planning and review documents normally, then delete them after successful completion instead of archiving. |
 | `delegate-to` | Use `$delegate-to neon` to delegate a question, a scoped plan or code review, or an implementation in an assigned worktree. Codex returns the result and evidence to the same chat. |
 | `orchestrator` | Use `$orchestrator` to make the current chat coordinate subagents. Prefix tasks with `!` to delegate them; the parent chooses each worker's model and reasoning effort, coordinates ownership, and checks the result. Use `$orchestrator off` to end the convention. |
 | `clarifier` | Use `$clarifier` when you want it to reconstruct the relevant context, question the apparent main point, and search supported directions in parallel. It returns concise feedback and useful directions by default; ask explicitly for a rewrite when you want one selected natural revision. |
@@ -58,7 +58,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 
 ### `$delegate-to`
 
-In Codex Desktop, say “delegate to Neon to review this plan” or “`$delegate-to neon` fix the parser in the assigned worktree and run its tests.” A question needs no checkout. Reviews use a read-only snapshot of the files you select. Implementation uses a clean linked worktree. Codex can continue independent work while Neon runs and returns the result to the calling chat. You can ask Codex to cancel the job or independently verify a review finding.
+In Codex Desktop, use `$delegate-to neon review PR #123` or `$delegate-to neon review this branch diff` for code review. Use `$deliver --neon-analysis` for a feature-plan review during Deliver. To delegate a fix, use `$delegate-to neon` with the assignment. A question needs no checkout. Reviews use a read-only snapshot of the files you select. Implementation uses a clean linked worktree. Codex can continue independent work while Neon runs and returns the result to the calling chat. You can ask Codex to cancel the job or independently verify a review finding.
 
 The local bridge uses the bundled OpenCode 2.4.6 CLI on macOS and an active Surplus sign-in. OpenCode Desktop can stay closed. The Neon route requires the Surplus marketplace through OpenRouter with Protected privacy or higher. [Skill and workflow details](skills/delegate-to/SKILL.md)
 
@@ -74,6 +74,7 @@ Modifiers:
 
 - `--deep-research`: run web-backed operator/current-practice research after the readable execution plan exists, synthesize adopted findings into the plan, then continue to Pro analysis when requested or refinement when not.
 - `--pro-analysis`: run ChatGPT Pro browser escalation after the readable execution plan exists, synthesize findings into the plan, then refine and ask the user to review the Markdown file only after the Pro synthesis gate succeeds.
+- `--neon-analysis`: ask Neon to review the drafted plan with high reasoning effort and selected repository context. Deliver verifies and applies adopted findings before refinement and plan approval.
 - `--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.
 - `--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately; validation, final review, archive, commit, and finalization still run.
 - `--no-artifacts`: create and use planning and review documents normally, keep them while work is in progress, then delete the run's workflow files after successful completion instead of archiving. Keep generated workflow files out of commits. Combine with `--fast` to also skip the initial plan-review pause.

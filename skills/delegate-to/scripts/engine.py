@@ -6,8 +6,9 @@ from pathlib import Path
 import selectors
 import subprocess
 import sys
+import time
 
-from jobs import command, read_json, write_json
+from jobs import INCOMPLETE, command, read_json, write_json
 from relay import RelayError, SurplusRelay
 from scope import GrantError, prepare
 from targets import resolve_target
@@ -52,19 +53,37 @@ def execute(directory, *, relay_type=SurplusRelay, worker_script=None):
     progress_file = directory / "progress.json"
     write_json(progress_file, progress)
     relay = None
+    review = assignment["mode"] == "review"
+
+    def record_progress():
+        progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
+                        last_route=relay.receipts[-1] if relay.receipts else None)
+        if review:
+            charges = [item.copy() for item in relay.billing_receipts]
+            progress["billing_receipts"] = charges
+            if charges and len(charges) == relay.requests and all("buyer_cost_micro" in item for item in charges):
+                progress["buyer_cost_micro"] = sum(item["buyer_cost_micro"] for item in charges)
+            else:
+                progress.pop("buyer_cost_micro", None)
+            if relay.incomplete:
+                progress["incomplete_reason"] = relay.incomplete
+        write_json(progress_file, progress)
+
     try:
         target = resolve_target(assignment["target"])
         workspace = prepare(directory, assignment)
-        with relay_type(target, request_limit=assignment["request_limit"], deadline=assignment["deadline"]) as relay:
+        with relay_type(target, request_limit=assignment["request_limit"], deadline=assignment["deadline"],
+                        review=review) as relay:
             args = {"runtime": str(directory / "runtime"), "workspace": workspace,
                     "model": target.model, "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
-                    "relay_port": relay.port, "relay_token": relay.token}
+                    "relay_port": relay.port, "relay_token": relay.token, "review": review}
             worker = subprocess.Popen(command(worker_script or SCRIPTS / "workspace.py"),
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL)
             worker.stdin.write(json.dumps(args).encode())
             worker.stdin.close()
             pending = bytearray()
+            drain_until = None
             with worker.stdout, selectors.DefaultSelector() as io:
                 io.register(worker.stdout, selectors.EVENT_READ)
                 while io.get_map():
@@ -74,12 +93,14 @@ def execute(directory, *, relay_type=SurplusRelay, worker_script=None):
                                or progress["verified_responses"] != len(relay.receipts))
                     events = io.select(.15)
                     if not events and worker.poll() is not None:
-                        # A detached shell can retain the write end after the CLI
-                        # exits. Drain available events, then let the guardian
-                        # stop descendants even if the pipe never reaches EOF.
-                        if pending:
-                            record_event(pending, progress)
-                        break
+                        # The worker may have written after select timed out.
+                        # A detached shell can retain the pipe, so drain only
+                        # the bytes already readable once the worker exits.
+                        events = io.select(0)
+                        if not events:
+                            if pending.strip():
+                                record_event(pending, progress)
+                            break
                     for key, _ in events:
                         chunk = os.read(key.fd, 65536)
                         if chunk:
@@ -97,26 +118,36 @@ def execute(directory, *, relay_type=SurplusRelay, worker_script=None):
                                 record_event(line, progress)
                                 changed = True
                     if changed:
-                        progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
-                                        last_route=relay.receipts[-1] if relay.receipts else None)
-                        write_json(progress_file, progress)
+                        record_progress()
+                    if review and relay.incomplete:
+                        if drain_until is None:
+                            # No new POSTs are allowed. Give the CLI time to
+                            # emit the partial answer before the guardian stops it.
+                            drain_until = time.monotonic() + 1
+                        if progress["last_event"] == "retry" or time.monotonic() >= drain_until:
+                            record_progress()
+                            return INCOMPLETE
             if relay.failure:
                 raise RelayError(relay.failure)
-            if worker.wait() or not progress["answer"].strip():
+            returncode = worker.wait()
+            if review and relay.review_end():
+                record_progress()
+                return INCOMPLETE
+            if returncode or not progress["answer"].strip():
                 raise RuntimeError("OpenCode exited without a completed answer")
             if not relay.requests or relay.requests != len(relay.receipts):
                 raise RelayError("model response evidence incomplete")
-            progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
-                            last_route=relay.receipts[-1])
-            write_json(progress_file, progress)
+            record_progress()
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         # Only fixed diagnostics leave this process. JSON input and credentials
         # must never end up in protocol errors or persisted exception traces.
-        if relay is not None:
-            progress.update(requests=relay.requests, verified_responses=len(relay.receipts),
-                            last_route=relay.receipts[-1] if relay.receipts else None)
         progress["error"] = str(exc) if type(exc) in (GrantError, RelayError, RuntimeError) else "local worker failed"
-        write_json(progress_file, progress)
+        if relay is None:
+            write_json(progress_file, progress)
+        else:
+            record_progress()
+            if review and relay.incomplete and not relay.failure:
+                return INCOMPLETE
         return 1
     return 0
 

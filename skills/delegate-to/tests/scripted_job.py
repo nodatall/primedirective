@@ -44,7 +44,13 @@ class Model(relay.SurplusRelay):
     def _request(self, method, path, body=None):
         assert method == "POST" and path == relay.CHAT
         self.requests += 1
-        response = io.BytesIO(b"{}")
+        payload = {"choices": [{"message": {"content": "fixture"}, "finish_reason": "stop"}]}
+        if self.review:
+            self.billing_receipts.append({"request_id": f"fixture-{self.requests}"})
+            payload["usage"] = {"buyer_cost_micro": 100}
+            if (Path(os.environ["FIXTURE_CONTROL"]) / "cut-off-review").exists():
+                payload["choices"][0]["finish_reason"] = "length"
+        response = io.BytesIO(json.dumps(payload).encode())
         headers = {"x-si-served-by": "marketplace", "x-si-provider-family": "openrouter",
                    "x-si-privacy-level": "seller_private", "Content-Type": "application/json"}
         response.getheader = headers.get
@@ -86,7 +92,7 @@ def workspace():
                 command = ["/usr/bin/sandbox-exec", "-p", profile, "/bin/sh", "-c",
                            edit + check, "edit", str(neighboring)]
             subprocess.run(command, cwd=repo, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(1 if spec["brief"] == "one call" else 14):
+    for _ in range(1 if spec["brief"] in ("one call", "cut off review") else 14):
         body = json.dumps({"model": spec["model"], "messages": [{"role": "user", "content": "fixture"}]}).encode()
         request = urllib.request.Request(f"http://127.0.0.1:{spec['relay_port']}{relay.CHAT}", data=body,
                                          headers={"Authorization": "Bearer " + spec["relay_token"],
@@ -110,6 +116,8 @@ def workspace():
                             str(repo / "tracked"), str(state / "test"), str(root.parent / "assignment.json")],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(json.dumps({"type": "text", "part": {"text": json.dumps(summary)}}), flush=True)
+        if spec["brief"] == "cut off review":
+            time.sleep(30)  # The runner must return partial results before the CLI exits.
         return
     if repo is not None:
         (repo / "ready").touch()

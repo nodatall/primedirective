@@ -127,6 +127,23 @@ class Scope(unittest.TestCase):
             else:
                 self.assertIn("error", rejected)
 
+    def test_cut_off_pr_review_reports_partial_result_cost_and_scope(self):
+        (self.root / "cut-off-review").touch()
+        (self.repo / "tracked").write_text("unrelated dirty work\n")
+        job = self.owner.tool("start", target="neon", brief="cut off review", mode="review",
+                              workspace=str(self.repo), base=self.base, compare=self.first,
+                              paths=["tracked"])["job_id"]
+
+        result = self.terminal(job)
+        self.assertEqual(result["state"], "incomplete", result)
+        self.assertEqual(result["incomplete_reason"], "model reached its output limit")
+        self.assertEqual(result["requests"], 1)
+        self.assertEqual(result["buyer_cost_micro"], 100)
+        self.assertEqual(result["billing_receipts"], [{"request_id": "fixture-1", "buyer_cost_micro": 100}])
+        self.assertTrue(Path(result["review_receipt"]).is_file())
+        self.assertIn("+committed", json.loads(result["answer"])[".delegate-review/committed.diff"])
+        self.assertEqual((self.repo / "tracked").read_text(), "unrelated dirty work\n")
+
     def test_host_identity_and_nested_grants(self):
         git(self.repo, "config", "--unset", "user.name")
         git(self.repo, "config", "--unset", "user.email")

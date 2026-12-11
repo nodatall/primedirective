@@ -1,13 +1,13 @@
 ---
 name: deliver
-description: Plan and complete repo work from one readable Markdown execution plan. Supports normal review, `--deep-research`, `--pro-analysis`, `--fast`, and `--no-artifacts`; fast skips only the first plan-review pause, and no-artifacts deletes generated workflow documents after successful completion.
+description: Plan and complete repo work from one readable Markdown execution plan. Supports normal review, `--deep-research`, `--pro-analysis`, `--neon-analysis`, `--fast`, and `--no-artifacts`; fast skips only the first plan-review pause, and no-artifacts deletes generated workflow documents after successful completion.
 ---
 
 # Deliver
 
 Use one readable Markdown plan to guide work from planning through final handoff.
 
-The normal order is: plan -> optional deep research -> optional Pro analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff. `--fast` skips only the first plan-review pause. It does not skip any other part of this order.
+The normal order is: plan -> optional deep research -> optional Pro and/or Neon analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff. `--fast` skips only the first plan-review pause. It does not skip any other part of this order.
 
 ## Load The Right References
 
@@ -26,6 +26,7 @@ Load these before the named decision or action:
 - `skills/review-plan/SKILL.md` when the user asks for adversarial plan review
 - `skills/shared/references/planning/deep-research.md` when `--deep-research` is present
 - `skills/shared/references/analysis/pro-browser-analysis.md` when `--pro-analysis` is present
+- `skills/deliver/references/neon-analysis.md` when `--neon-analysis` is present
 - `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists. Apply its rules for reading, creating, and updating the architecture doc directly.
 - `skills/shared/references/review/finding-disposition.md` before implementation may add or change tests
 - `skills/deliver/references/worker-packet.md` before assigning a worker
@@ -44,18 +45,19 @@ Supported modifiers:
 
 - `--deep-research`
 - `--pro-analysis`
+- `--neon-analysis`
 - `--fast`
 - `--no-artifacts`
 
 The modes are:
 
-- **Normal:** `$deliver`, `$deliver refine`, `$deliver plan`, or an equivalent request creates or reuses `tasks/execution-plan-<plan-key>.md`. Run requested research, Pro analysis, and refinement in the same command. Then ask the user to review the Markdown plan before implementation.
+- **Normal:** `$deliver`, `$deliver refine`, `$deliver plan`, or an equivalent request creates or reuses `tasks/execution-plan-<plan-key>.md`. Run requested research and external plan reviews before refinement in the same command. Then ask the user to review the Markdown plan before implementation.
 - **Fast:** `$deliver --fast` follows the same path, treats the refined plan as approved scope, and starts implementation without the first plan-review pause.
 - **No artifacts:** `$deliver --no-artifacts` creates and uses the normal planning and review documents on disk throughout the work, then deletes the run's workflow documents after successful completion instead of archiving them. Keep them during review pauses, blockers, and unfinished work. Combine with `--fast` to skip the first plan-review pause.
 
-`$deliver --deep-research` and `$deliver --pro-analysis` use the normal mode with their named gate. All modifiers may be combined; `--no-artifacts` changes retention after completion, not planning or the required gates.
+`$deliver --deep-research`, `$deliver --pro-analysis`, and `$deliver --neon-analysis` use the normal mode with their named gates. All modifiers may be combined; `--no-artifacts` changes retention after completion, not planning or the required gates.
 
-When both optional modifiers are present, finish and apply deep research before Pro analysis. Finish and apply Pro analysis before refinement.
+Run requested gates in order: deep research, Pro analysis, then Neon analysis. Apply each result before starting the next gate. Finish all requested gates before refinement.
 
 An active Deliver workflow stays active until final handoff, cancellation, or an explicit workflow switch. Later messages such as `implement`, `implement deliver`, `implement the doc`, `implement this plan`, `go ahead`, `start`, `continue`, `finish it`, `do it`, or `ship it` approve or resume the active plan even when `$deliver` is not repeated. Reopen the exact plan, apply any correction, and continue this workflow.
 
@@ -78,6 +80,7 @@ Use these paths in every mode. With `--no-artifacts`, keep generated workflow do
 - Optional active-step note: `tasks/tmp/active-step-<plan-key>-<step>.md`
 - Deep-research memo: `tasks/tmp/research-plan-<plan-key>.md`
 - Pro-analysis memo: `tasks/tmp/pro-analysis-<plan-key>.md`
+- Neon-analysis memo: `tasks/tmp/neon-analysis-<plan-key>.md`
 - Final-review log: `tasks/tmp/review-deliver-final-<plan-key>.md`
 - Repair-scope record: `tasks/tmp/review-deliver-final-<plan-key>.rereview.json`
 - Archive: `tasks/archive/<yyyy-mm-dd>-<plan-key>/execution-plan-<plan-key>.md`
@@ -125,6 +128,8 @@ With `--deep-research`, use `skills/shared/references/planning/deep-research.md`
 Do not continue to Pro analysis, refinement, review, or implementation until the memo has its exact Deep Research Completion Stamp. All material findings must be applied or dispositioned, and the memo must end with `evidence_bar_met: yes`. Keep repairing an incomplete pass. Stop only for unavailable web access, unsafe context exposure, a required user decision, or when the user explicitly drops `--deep-research`.
 
 With `--pro-analysis`, use `skills/shared/references/analysis/pro-browser-analysis.md`. Write `tasks/tmp/pro-analysis-<plan-key>.md`, verify and disposition the findings, apply adopted findings to the plan and linked implementation notes as appropriate, and print a short `Pro Findings Summary`. A degraded or incomplete pass is diagnostic only. Do not refine, review, or implement until the required browser evidence and synthesis fields are complete and the memo ends with `pro_synthesis_complete: yes`, unless the user explicitly drops `--pro-analysis`.
+
+With `--neon-analysis`, use `skills/deliver/references/neon-analysis.md`. Start the Neon review after the plan exists and any other requested analysis has been applied. Verify and apply adopted findings, then report the outcome before refinement or plan approval.
 
 ### 5. Refine And Get Approval
 
@@ -200,7 +205,7 @@ After final-review findings are dispositioned and required repairs are verified:
 2. If `tasks/ui-mockup-<plan-key>.html` exists, move it into the same directory as `ui-mockup-<plan-key>.html` so its relative link still works.
 3. Move `tasks/implementation-notes-<plan-key>.md`, when present, into the same archive directory. Keep existing authoritative guides in place. Repair relative links affected by the move, including backlinks, and verify that the archived plan's implementation references still resolve.
 4. Leave the archived plan readable. Do not turn it into an audit log.
-5. Remove disposable active-step files unless a blocker still needs them. Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk unless the user requested preserved artifacts. Preserve linked implementation notes when cleaning up temporary research or Pro memos.
+5. Remove disposable active-step files unless a blocker still needs them. Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk unless the user requested preserved artifacts. Preserve linked implementation notes when cleaning up temporary research, Pro, or Neon memos.
 6. Commit the archive move and every final-review, checklist, cleanup, implementation, or validation edit before handoff.
 
 Do not archive `tasks/goal-plan-<plan-key>.md` unless the user explicitly converts it into a normal execution plan.

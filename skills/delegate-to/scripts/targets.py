@@ -6,9 +6,10 @@ from typing import NamedTuple
 class Target(NamedTuple):
     model: str
     provider_family: str
+    review_effort: str
 
 
-TARGETS = {"neon": Target(model="gemini-4-neon", provider_family="openrouter")}
+TARGETS = {"neon": Target(model="gemini-4-neon", provider_family="openrouter", review_effort="high")}
 
 
 def resolve_target(alias):

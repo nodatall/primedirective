@@ -3,6 +3,7 @@
 import hmac
 import http.client
 import json
+import re
 import secrets
 import socket
 import subprocess
@@ -18,6 +19,7 @@ HOST = "api.surplusintelligence.ai"
 CHAT = "/v1/chat/completions"
 PROTECTED = {"seller_private", "zero_retention", "confidential"}
 MAX_BODY = 16 * 1024 * 1024
+REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
 
 
 class RelayError(RuntimeError):
@@ -43,7 +45,7 @@ def _load_key():
     raise RelayError("a single active Surplus sign-in is required")
 
 
-def _approved_body(raw, target):
+def _approved_body(raw, target, *, review=False):
     body = json.loads(raw)
     fields = {"model", "messages", "stream", "stream_options", "tools", "max_completion_tokens"}
     if not isinstance(body, dict) or body.get("model") != target.model or body.keys() - fields:
@@ -67,20 +69,108 @@ def _approved_body(raw, target):
     ):
         raise ValueError
     body.update(provider=target.provider_family, min_privacy="seller_private")
+    if review:
+        body["reasoning"] = {"effort": target.review_effort}
+        if body.get("stream") is True:
+            body["stream_options"] = {"include_usage": True}
     return json.dumps(body, allow_nan=False).encode()
+
+
+class _Completion:
+    """Recognize progress in the verified chat response before admitting another POST."""
+
+    def __init__(self, mime, *, review=False):
+        self.review = review
+        self.streaming = mime == "text/event-stream"
+        self.pending = bytearray()
+        self.frame = bytearray()
+        self.has_output = False
+        self.finish_reason = None
+        self.cost_micro = None
+
+    def feed(self, chunk):
+        if self.has_output and not self.review:
+            return
+        self.pending.extend(chunk)
+        if len(self.pending) + len(self.frame) > MAX_BODY:
+            raise RelayError("model response was too large before emitting an answer")
+        if not self.streaming:
+            return
+        lines = self.pending.split(b"\n")
+        self.pending = lines.pop()
+        for line in lines:
+            line = line.rstrip(b"\r")
+            if line.startswith(b"data:"):
+                self.frame.extend(line[5:].lstrip(b" ") + b"\n")
+            elif not line and self.frame:
+                self._record(self.frame)
+                self.frame.clear()
+                if self.has_output and not self.review:
+                    return
+
+    def finish(self):
+        if self.review or not self.has_output:
+            if self.streaming:
+                self.feed(b"\n\n")
+            elif self.pending.strip():
+                self._record(self.pending)
+        self._require_output()
+
+    def _record(self, payload):
+        if payload.strip() == b"[DONE]":
+            self._require_output()
+            return
+        try:
+            result = json.loads(payload)
+        except ValueError as exc:
+            raise RelayError("invalid model completion") from exc
+        choices = result.get("choices", []) if isinstance(result, dict) else None
+        if not isinstance(choices, list):
+            raise RelayError("invalid model completion")
+        usage = result.get("usage")
+        if isinstance(usage, dict):
+            cost = usage.get("buyer_cost_micro")
+            if type(cost) is int and cost >= 0:
+                self.cost_micro = cost
+        for choice in choices:
+            if not isinstance(choice, dict):
+                raise RelayError("invalid model completion")
+            message = choice.get("delta") or choice.get("message") or {}
+            if not isinstance(message, dict):
+                raise RelayError("invalid model completion")
+            for name in ("content", "refusal"):
+                value = message.get(name)
+                if isinstance(value, str) and value.strip():
+                    self.has_output = True
+            if message.get("tool_calls") or message.get("function_call"):
+                self.has_output = True
+            reason = choice.get("finish_reason")
+            if isinstance(reason, str) and reason and (
+                self.finish_reason is None or reason in ("length", "content_filter")
+            ):
+                self.finish_reason = reason
+        if self.finish_reason:
+            self._require_output()
+
+    def _require_output(self):
+        if not self.has_output:
+            raise RelayError("model returned no answer or tool calls")
 
 
 class SurplusRelay:
     """Use once as a context manager. deadline is absolute time.monotonic()."""
 
-    def __init__(self, target, *, request_limit=None, deadline=None):
+    def __init__(self, target, *, request_limit=None, deadline=None, review=False):
         self.target = target
         if request_limit is not None and (type(request_limit) is not int or request_limit < 1):
             raise ValueError("request limit must be a positive integer")
         self.request_limit = request_limit
         self.deadline = deadline
+        self.review = review
         self.requests = 0
         self.receipts = []
+        self.billing_receipts = []
+        self.incomplete = None
         self.failure = None
         self.token = secrets.token_urlsafe(32)
         self._closed = threading.Event()
@@ -110,6 +200,14 @@ class SurplusRelay:
         self._thread.join()
         self._key = None
 
+    def review_end(self):
+        # OpenCode can exit on the terminal event before the relay finishes
+        # reading the usage trailer. Wait for the current response to close.
+        with self._serial:
+            if self.failure:
+                raise RelayError(self.failure)
+            return self.incomplete
+
     def _timeout(self):
         if self._closed.is_set():
             raise RelayError("relay closed")
@@ -132,9 +230,15 @@ class SurplusRelay:
                 headers = {"Authorization": "Bearer " + self._key}
                 if body is not None:
                     self.requests += 1  # Includes ambiguous writes and failed attempts.
+                    if self.review:
+                        self.billing_receipts.append({})
                     headers["Content-Type"] = "application/json"
             conn.request(method, path, body=body, headers=headers)
             with conn.getresponse() as response:
+                if body is not None and self.review:
+                    request_id = response.getheader("x-request-id")
+                    if request_id and REQUEST_ID.fullmatch(request_id):
+                        self.billing_receipts[-1]["request_id"] = request_id
                 if response.status != 200:
                     raise RelayError(f"Surplus {path} returned HTTP {response.status}")
                 yield response
@@ -166,10 +270,9 @@ class SurplusRelay:
             raise RelayError("Surplus privacy enforcement is unavailable")
 
     def _forward(self, body, client):
-        # Title generation and main inference can overlap. No subsequent POST may
-        # begin until the previous request's route has been checked.
+        # No subsequent POST may begin until the previous response is checked.
         with self._serial:
-            if self.failure:
+            if self.failure or self.incomplete:
                 client.reject(409)
                 return
             try:
@@ -188,13 +291,32 @@ class SurplusRelay:
                     if mime not in ("text/event-stream", "application/json"):
                         raise RelayError("unexpected Surplus response format")
                     self.receipts.append(receipt)
-                    client.send_response(200)
-                    client.send_header("Content-Type", mime)
-                    client.end_headers()
+                    completion = _Completion(mime, review=self.review)
+                    try:
+                        client.send_response(200)
+                        client.send_header("Content-Type", mime)
+                        client.end_headers()
+                    except OSError:
+                        return  # The local client may abandon an overlapping request.
                     client.started = True
                     while chunk := response.read1(64 * 1024):
                         self._timeout()
-                        client.wfile.write(chunk)
+                        try:
+                            client.wfile.write(chunk)
+                        except OSError:
+                            return
+                        completion.feed(chunk)
+                    # A reasoning-only finish is terminal. The serial lock keeps
+                    # OpenCode's next attempt from reaching the provider first.
+                    completion.finish()
+                    if self.review:
+                        if completion.cost_micro is not None:
+                            self.billing_receipts[-1]["buyer_cost_micro"] = completion.cost_micro
+                        self.incomplete = {
+                            "length": "model reached its output limit",
+                            "content_filter": "provider filtered the answer",
+                            None: "model response ended without a finish reason",
+                        }.get(completion.finish_reason)
             except (RelayError, OSError, http.client.HTTPException, ValueError, RecursionError) as exc:
                 self.failure = str(exc) if isinstance(exc, RelayError) else "relay transport failed"
                 if not client.started:
@@ -209,9 +331,12 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
     def reject(self, status):
-        self.send_response(status)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        try:
+            self.send_response(status)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        except OSError:
+            pass  # There is no response to send after a local disconnect.
 
     def do_POST(self):
         relay = self.server.relay
@@ -225,7 +350,7 @@ class _Handler(BaseHTTPRequestHandler):
             if (not 0 < size <= MAX_BODY or self.headers.get("Transfer-Encoding")
                     or self.headers.get_content_type() != "application/json"):
                 raise ValueError
-            body = _approved_body(self.rfile.read(size), relay.target)
+            body = _approved_body(self.rfile.read(size), relay.target, review=relay.review)
         except (ValueError, RecursionError):
             return self.reject(400)
         relay._forward(body, self)

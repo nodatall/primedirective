@@ -4,7 +4,11 @@
 
 Supply the canonical repository root as `workspace` and the full commit ID under review as `base`. Set `paths` to literal repo-relative tracked filenames. Use `["."]` only for an explicitly whole-tracked-tree assignment. Add individual non-ignored untracked files through `untracked`. A review of only untracked files can omit `paths`.
 
-To review a branch diff, pass its comparison commit as `compare` (for a feature branch this is often its merge base with the target branch). To review local edits, set `working_copy: true` and use the current HEAD as `base`. The worker sees a read-only snapshot with scoped committed, staged and working diffs under `.delegate-review/`. Give repo-relative citations in the handback. The returned `review_receipt` points to the host’s per-path digest record after the temporary snapshot is removed.
+For a PR, get the PR repository, number, and exact head and target commit IDs from GitHub. Use the matching local repository. Fetch missing objects or the named PR ref without checking out or merging it, and verify the objects match the resolved IDs. Set `base` to the PR head and `compare` to its merge base with the target commit. Include the PR number, URL, title, and any relevant intent in the brief. For a branch diff, use the branch tip as `base` and its merge base with the comparison branch as `compare`. Leave local edits out of committed reviews unless requested.
+
+For both committed review types, derive changed paths with `git diff --name-only --no-renames -z <compare> <base>` so deleted paths and both sides of renames are included. Inspect the selected change locally. Give Neon the changed paths plus selected callers, contracts, and tests relevant to the review, within the authorized scope. Tell it to start with `.delegate-review/committed.diff` and read related files only as needed. Report any excluded changes and why.
+
+To review local edits or a current plan, set `working_copy: true` and use the current HEAD as `base`. Supply exact eligible untracked paths if the plan or notes are new. The worker sees a read-only snapshot with scoped committed, staged, and working diffs under `.delegate-review/`. The `review_receipt` points to the host’s per-path digest record after the temporary snapshot is removed.
 
 ## Implementation
 
