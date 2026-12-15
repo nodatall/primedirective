@@ -9,18 +9,17 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from validate_rereview_scope import require_exact_keys, require_nonempty_string, validate_completed_history
+from validate_rereview_scope import (
+    require_exact_keys, require_nonempty_string, unique_object, validate_completed_history,
+)
 
 
 AUDIT = {"incorrect_or_overstated_findings", "missed_material_issues", "severity_or_disposition_adjustments"}
 TASK = re.compile(r"^[ \t]*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(\S.*))?[ \t]*$")
 
 
-def fingerprint(plan: Path, *, approving: bool) -> str:
-    """Normalize only checkbox state so progress preserves the approved digest."""
-    lines = plan.read_bytes().decode().splitlines(keepends=True)
+def unfenced_lines(lines: list[str], path: Path):
     fence = ""
-    count = 0
     for index, line in enumerate(lines):
         text = line.rstrip("\r\n")
         if fence:
@@ -31,23 +30,27 @@ def fingerprint(plan: Path, *, approving: bool) -> str:
         if opening:
             fence = opening[1]
             continue
+        yield index, text
+    if fence:
+        raise ValueError(f"unclosed code fence in {path}")
+
+
+def fingerprint(plan: Path, *, approving: bool) -> str:
+    """Normalize only checkbox state so progress preserves the approved digest."""
+    lines = plan.read_bytes().decode().splitlines(keepends=True)
+    count = 0
+    for index, text in unfenced_lines(lines, plan):
         task = TASK.match(text)
         if task:
             if not task[2] or (not approving and task[1] == " "):
                 raise ValueError(f"empty or unchecked task at {plan}:{index + 1}")
+            line = lines[index]
             if not line.startswith(("    ", "\t")):
                 count += 1
             lines[index] = line[:task.start(1)] + "x" + line[task.end(1):]
-    if not count or fence:
+    if not count:
         raise ValueError(f"expected a complete plan with checklist items in {plan}")
     return hashlib.sha256("".join(lines).encode()).hexdigest()
-
-
-def unique_object(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate review field")
-    return result
 
 
 def evidence(value, name):
@@ -58,8 +61,11 @@ def evidence(value, name):
 def validate_review(log: Path, plan: Path, digest: str, profile: str, required: list[str]) -> None:
     text = log.read_text(encoding="utf-8")
     block = re.search(r"^```deliver-final\n(.*?)\n```\s*\Z", text, re.M | re.S)
-    if not block or text.count("```deliver-final") != 1 or re.search(r"^\s*(?:[-+*]|\d+[.)])\s+\[ \]", text, re.M):
-        raise ValueError(f"expected one complete deliver-final block and no open checklist in {log}")
+    if not block or text.count("```deliver-final") != 1:
+        raise ValueError(f"expected one complete deliver-final block in {log}")
+    for index, line in unfenced_lines(text[:block.start()].splitlines(), log):
+        if re.match(r"\s*(?:[-+*]|\d+[.)])\s+\[ \]", line):
+            raise ValueError(f"open checklist at {log}:{index + 1}")
     review = json.loads(block[1], object_pairs_hook=unique_object)
     if not isinstance(review, dict) or any(not isinstance(review.get(field), dict) for field in
                                            ("prompts", "skipped", "findings", "audit", "validation")):

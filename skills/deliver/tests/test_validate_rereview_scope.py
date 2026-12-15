@@ -319,8 +319,8 @@ class RereviewHistoryTests(unittest.TestCase):
         self.value = record(action("F1"))
         self.first = {"round_id": "R1", "reviewed_finding_ids": ["F1"], "scope": "targeted"}
 
-    def run_phase(self, phase, *options, error=None):
-        self.path.write_text(json.dumps(self.value))
+    def run_phase(self, phase, *options, error=None, raw=None):
+        self.path.write_text(json.dumps(self.value) if raw is None else raw)
         before = self.log.read_bytes()
         result = subprocess.run(
             [sys.executable, "-B", SCRIPT, self.path, "--phase", phase, *options],
@@ -330,6 +330,11 @@ class RereviewHistoryTests(unittest.TestCase):
         if error:
             self.assertIn(error, result.stderr)
             self.assertEqual(before, self.log.read_bytes())
+
+    def test_duplicate_risk_flag_cannot_downgrade_scope(self):
+        flag = '"new_material_finding":'
+        raw = json.dumps(self.value).replace(flag, f"{flag} true, {flag}")
+        self.run_phase("plan", raw=raw, error="duplicate review field")
 
     def test_dropping_f2_from_both_actions_and_rounds_fails(self):
         self.value["actions"].append(action("F2"))

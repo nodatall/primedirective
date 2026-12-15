@@ -36,6 +36,13 @@ class RecordError(ValueError):
     pass
 
 
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise RecordError("duplicate review field")
+    return result
+
+
 def require_exact_keys(value: dict[str, Any], expected: set[str], label: str) -> None:
     actual = set(value)
     if actual != expected:
@@ -249,7 +256,7 @@ def validate_history(
     if not record_path.name.endswith(".rereview.json"):
         raise RecordError("expected a .rereview.json record beside the final-review log")
     log = record_path.with_suffix("").with_suffix(".md")
-    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record = json.loads(record_path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
     if not isinstance(record, dict) or not isinstance(record.get("rounds"), list):
         raise RecordError("record must contain a rounds array")
     # Validate the envelope and unique finding IDs across batches.

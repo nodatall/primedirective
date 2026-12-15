@@ -103,6 +103,17 @@ class FinalizationTests(unittest.TestCase):
             self.log.write_text(text)
             self.check()
 
+    def test_fenced_checklist_examples_in_review(self):
+        valid = self.log.read_text()
+        for fence in ("```", "~~~~"):
+            example = f"{fence}md\n- [ ] Reproduction\n{fence}\n"
+            for prefix, ok in ((example, True), (example + "- [ ] Follow up\n", False),
+                               (f"{fence}md\n", False)):
+                with self.subTest(prefix=prefix):
+                    self.log.write_text(prefix + valid)
+                    self.check(ok=ok)
+                    self.assertEqual(self.log.read_text(), prefix + valid)
+
     def test_profile_and_applicability(self):
         self.check(profile="full-chain")
         self.check("--require", "H")
@@ -145,6 +156,10 @@ class FinalizationTests(unittest.TestCase):
         MODULE.validate_history(path, "complete")
         self.log.write_text(self.log.read_text() + summary)
         self.check(ok=True)
+        hidden = json.dumps([*value["actions"], action("F2", new_material_finding=True)])
+        path.write_text('{"actions":' + hidden + ',' + json.dumps(value)[1:])
+        self.check()
+        path.write_text(json.dumps(value))
         self.log.write_text(self.log.read_text().replace('"F1"', '"F2"'))
         self.check()
         path.unlink()
