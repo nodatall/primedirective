@@ -657,6 +657,7 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
         "--deep-research", "research-plan-<plan-key>.md", "evidence_bar_met: yes",
         "--pro-analysis", "pro-analysis-<plan-key>.md", "pro_synthesis_complete: yes",
         "--neon-analysis", "--carbon-analysis", "references/model-analysis.md",
+        "`pending`", "plan_revision", "notes_revisions", "job ID", "waiver",
     ))
     check_section(errors, "PD-DELIVER-MODEL-ANALYSIS", deliver, "## Files", (
         "tasks/tmp/neon-analysis-<plan-key>.md", "tasks/tmp/carbon-analysis-<plan-key>.md",
@@ -727,9 +728,17 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
             fail(errors, "PD-DELIVER-AGENT-PROMPT", f"Deliver default prompt missing {token}")
     check_section(errors, "PD-DELIVER-FINALIZATION-GATE", finalization_gate, "## Deliver evidence", (
         "review-deliver-final-<plan-key>.md", "validate_finalization.py", "--fingerprint", "--no-artifacts",
+        "commit", "repeat", "handoff",
     ))
     check_section(errors, "PD-DELIVER-CLEANUP", finalization_gate, "## Deliver With `--no-artifacts`", (
-        "artifact_inventory", "cleanup_ready", "resume",
+        "artifact_inventory", "cleanup_ready", "resume", "skills/deliver/references/no-artifacts.md",
+    ))
+    check_section(errors, "PD-DELIVER-CLEANUP", deliver, "## Load The Right References", (
+        "skills/deliver/references/no-artifacts.md", "--no-artifacts",
+    ))
+    cleanup = (ROOT / "skills/deliver/references/no-artifacts.md").read_text()
+    check_section(errors, "PD-DELIVER-CLEANUP", cleanup, "## After Successful Completion", (
+        "skills/shared/references/execution/finalization-gate.md", "--no-artifacts",
     ))
     if not (ROOT / "skills/deliver/scripts/validate_finalization.py").is_file():
         fail(errors, "PD-DELIVER-FINALIZATION-GATE", "missing Deliver finalization validator")
@@ -878,305 +887,59 @@ def validate_bounded_adversarial_priors(errors: list[str]) -> None:
 
 
 def validate_deliver_review_proportionality(errors: list[str]) -> None:
-    disposition_path = "skills/shared/references/review/finding-disposition.md"
-    protocol_path = "skills/shared/references/review/review-protocol.md"
-    ownership_path = "skills/shared/references/contract-ownership.md"
-    deliver_path = "skills/deliver/SKILL.md"
-    worker_packet_path = "skills/deliver/references/worker-packet.md"
-    rereview_reference_path = "skills/deliver/references/rereview-scope-record.md"
-    rereview_script_path = "skills/deliver/scripts/validate_rereview_scope.py"
-    disposition = (ROOT / disposition_path).read_text()
-    protocol = (ROOT / protocol_path).read_text()
-    ownership = (ROOT / ownership_path).read_text()
-    deliver = (ROOT / deliver_path).read_text()
-    worker_packet = (ROOT / worker_packet_path).read_text()
-    rereview_reference = (ROOT / rereview_reference_path).read_text()
-    rereview_script = (ROOT / rereview_script_path).read_text()
+    deliver = (ROOT / "skills/deliver/SKILL.md").read_text()
+    packet = (ROOT / "skills/deliver/references/worker-packet.md").read_text()
+    disposition = (ROOT / REQUIRED_CONTRACTS["finding-disposition"]).read_text()
+    protocol = (ROOT / REQUIRED_CONTRACTS["review-protocol"]).read_text()
+    scope_path = "skills/deliver/references/rereview-scope-record.md"
+    scope = (ROOT / scope_path).read_text()
 
-    disposition_tokens = [
-        "## Deliver Test Value",
-        "test_disposition: permanent | table_case | probe_only | no_test",
-        "Before any new or changed Deliver test is kept as permanent coverage",
-        "concise evidence-backed rationale",
-        "supported path that is reachable",
-        "explicit contract or credible harm",
-        "uniquely uncovered",
-        "stable across supported environments",
-        "economical to understand and maintain",
-        "smallest coherent table-driven test",
-        "same supported boundary, expected result, and failure mechanism",
-        "uniquely uncovered material semantic invariant stays standalone",
-        "Ordering or chronology that determines an irreversible selection",
-        "do not keep duplicate permanent coverage",
-        "exact extreme-depth, extreme-size, recursion-limit, interpreter-limit, or resource-limit trigger defaults to `probe_only`",
-        "even when the reproduction is deterministic",
-        "distinct stable and economical semantic or safety boundary",
-        "explicit contract or credible-harm value",
-        "agent-scratch/",
-        "stronger coverage already proves the boundary",
-        "Do not invent a permanent test harness",
-        "Every implementation change and repaired finding still requires recorded verification evidence",
-        "A fix may proceed without a permanent test.",
-        "test_disposition` is independent of `Disposition",
-        "never weakens `Disposition: fix`",
-        "`$review-chain`, `$merge-review`, `$repo-sweep`",
-        "or any other consumer",
-    ]
-    for token in disposition_tokens:
-        if token not in disposition:
-            fail(errors, "PD-DELIVER-REVIEW-PROPORTIONALITY", f"{disposition_path} missing token: {token}")
+    check_section(errors, "PD-DELIVER-VERIFICATION", deliver, "### 5. Implement The Whole Plan", (
+        "mechanical", "worker-packet.md", "finding-disposition.md", "test_disposition", "Verify Each Change",
+    ))
+    check_section(errors, "PD-DELIVER-VERIFICATION", deliver, "### 6. Verify Each Change", (
+        "parser", "downstream", "lifecycle", "waiters", "lock", "recovery", "verification-pivot.md",
+    ))
+    check_section(errors, "PD-DELIVER-VERIFICATION", packet, "# Deliver Worker Packet", (
+        "agent-routing.md", "../SKILL.md#6-verify-each-change",
+        "parser", "lifecycle", "test_disposition",
+    ))
 
-    protocol_tokens = [
-        "## Deliver final-review remediation rereviews",
-        "The initial `$deliver` final review requires one fresh `full-branch` round",
-        "fail-closed attestation",
-        "active-workflow provenance",
-        "exact base commit, tree, and diff",
-        "completed full-branch prompt profile",
-        "final review-quality audit",
-        "fixed stop boundary",
-        "missing, malformed, mismatched, or drifted attestation",
-        "rereview_scope: targeted | full",
-        "Default to one fresh `targeted` rereview",
-        "pre-repair defect boundary changed or protected by the repair",
-        "not only from the post-repair control flow",
-        "before the first post-repair review",
-        "ordinary post-repair full-branch review may also serve as the grouped repair round",
-        "covers every recorded action",
-        "pre-repair review cannot also close the repairs",
-        "the repaired finding IDs",
-        "the exact pre-repair base state",
-        "the repair boundary and exact repair diff",
-        "the adjacent callers and relevant tests inspected",
-        "the originating review prompt and the testing prompt",
-        "Prompt H when the repaired boundary affects",
-        "the relevant validation reruns",
-        "evidence from one fresh reviewer",
-        "crosses an architecture or trust boundary",
-        "changes cross-process coordination or lifecycle/completion semantics across concurrent or asynchronous boundaries",
-        "changes or protects a pre-repair failure boundary where a fallible user-visible output or diagnostic step runs after irreversible mutation",
-        "Moving validation or output before mutation as the repair does not erase that ordered pre-repair failure boundary",
-        "Mere mutation plus unchanged reporting remains `targeted` when the repair leaves their ordering and failure boundary unchanged",
-        "changes the approved caller-visible contract",
-        "Restoring implementation behavior to a cited pre-repair approved contract remains `targeted`",
-        "broadly affects security or data integrity",
-        "cannot be shown to be isolated",
-        "targeted rereview discovers a new material defect",
-        "Each repair action records its own required `rereview_scope`",
-        "use the widest scope required by any repair",
-        "the executed rereview round",
-        "an isolated action can remain `targeted` in its own record",
-        "bundled rereview-scope validator",
-        "complete fixed Boolean risk-flag set",
-        "approved_contract_basis",
-        "effect: none | restore | change | uncertain",
-        "non-empty evidence or approval `source`",
-        "`changes_approved_public_contract` is true if and only if the effect is `change`",
-        "an `uncertain` effect keeps it false and requires `isolation_unproven`",
-        "from `fallible_output_after_irreversible_mutation`",
-        "requires both `irreversible_mutation` and `user_visible_output_or_diagnostics`",
-        "the two prerequisite flags without ordered failure remain `targeted`",
-        "passing plan-phase validation",
-        "passing complete-phase validation",
-        "Run that validator in place from the loaded Deliver skill root",
-        "do not copy it into the target repository or target diff",
-        "no unresolved verified `fix` findings",
-        "does not change `$review-chain`, `$merge-review`, `$repo-sweep`",
-        "All non-Deliver consumers retain their existing full resweep or rereview behavior unchanged.",
-    ]
-    for token in protocol_tokens:
-        if token not in protocol:
-            fail(errors, "PD-DELIVER-REVIEW-PROPORTIONALITY", f"{protocol_path} missing token: {token}")
+    code = "PD-DELIVER-REVIEW-PROPORTIONALITY"
+    check_section(errors, code, disposition, "## Deliver Test Value", (
+        "test_disposition", "`permanent`", "`table_case`", "`probe_only`", "`no_test`",
+    ))
+    check_section(errors, code, deliver, "### Fixed Scope After These Checks", (
+        "attestation", "review-protocol.md",
+    ))
+    check_section(errors, code, deliver, "### 7. Run Final Review", (
+        "independent", "deliver-final", "plan-phase", "complete-phase",
+    ))
+    check_section(errors, code, protocol, "## Deliver final-review remediation rereviews", (
+        "attestation", "base commit", "tree", "diff", "prompt profile", "fresh reviewer", "audit",
+        "repair authorization", "stop boundary", "rereview_scope", "targeted", "full", "Prompt H",
+        "widest", scope_path,
+    ))
+    check_section(errors, code, protocol, "### Deliver final review log", (
+        "`prompts`", "`skipped`", "`findings`", "`open`",
+    ))
 
-    deliver_tokens = [
-        disposition_path,
-        protocol_path,
-        "before implementation may add or change tests",
-        "Deliver-only `test_disposition` and final-review `rereview_scope`",
-        "Do not copy their rubrics here or apply them to other review workflows.",
-        "For a fixed, approved execution plan or fixed remediation packet, resume at implementation without refining again.",
-        "Packet approval authorizes only its fixed repairs.",
-        "Return to refinement only after a material plan change or when implementation evidence exposes a blocking contradiction.",
-        "Before keeping a new or changed test as permanent coverage",
-        "without a permanent-test path uses `probe_only`",
-        "do not invent a permanent test harness",
-        "one initial fresh full-branch review",
-        "Do not add a second full review as ceremony.",
-        "fail-closed attestation",
-        "unchanged base commit/tree/diff",
-        "Otherwise run the normal fresh full review.",
-        "For fixed-packet repairs, record every action before the first post-repair review.",
-        rereview_reference_path,
-        "review-deliver-final-<plan-key>.rereview.json",
-        "Run its plan-phase check before rereview and its complete-phase check after recording the rounds.",
-        "Do not copy its validator into the target repo or target diff.",
-        "The validator-derived action scope and grouped widest scope are authoritative.",
-        "test accepted-looking inputs against the downstream consumer grammar",
-        "synchronous completion after any intermediate readiness signal",
-        "concurrent waiters",
-        "failed or stale owner recovery",
-        "must not return while protected work or its live owner or lock remains active",
-    ]
-    for token in deliver_tokens:
-        if token not in deliver:
-            fail(errors, "PD-DELIVER-REVIEW-PROPORTIONALITY", f"{deliver_path} missing token: {token}")
-
-    worker_packet_tokens = [
-        "Implementation notes: <linked path and relevant sections, when present>",
-        "Read the referenced implementation-note sections before repeating research or implementing the item.",
-        "Test value when this step adds or changes tests:",
-        "test_disposition: permanent | table_case | probe_only | no_test",
-        "the orchestrator decides `test_disposition` and writes its evidence-backed rationale before assigning permanent-test work",
-        "assign only reproduction or repair",
-        "Decide test persistence after inspecting the result.",
-        "accepted-looking values against the downstream consumer grammar",
-        "synchronous completion after an intermediate readiness signal",
-        "concurrent waiters",
-        "failed or stale owner recovery",
-        "Keep disposable or historical checks as `probe_only`.",
-        "Do not invent a permanent harness",
-    ]
-    for token in worker_packet_tokens:
-        if token not in worker_packet:
-            fail(errors, "PD-DELIVER-REVIEW-PROPORTIONALITY", f"{worker_packet_path} missing token: {token}")
-
-    rereview_reference_tokens = [
-        "review-deliver-final-<plan-key>.rereview.json",
-        "`schema_version: 3`",
-        "Schema v2 and records that mix current and retired risk-flag names fail closed.",
-        "all nine Boolean `risk_flags`",
-        "`approved_contract_basis` with exactly `effect` and `source`",
-        "`none`, `restore`, `change`, or `uncertain`",
-        "must cite non-empty evidence or user approval",
-        "`restore`: the repair returns behavior to a cited approved contract.",
-        "For a fixed remediation packet, record every repair",
-        "before the first post-repair review",
-        "architecture_or_trust_boundary",
-        "cross_process_or_async_completion",
-        "irreversible_mutation",
-        "user_visible_output_or_diagnostics",
-        "fallible_output_after_irreversible_mutation",
-        "pre-repair defect boundary changed or protected",
-        "not only from the repaired code path",
-        "Mutation plus reporting does not require it when their order and failure boundary did not change.",
-        "changes_approved_public_contract",
-        "broad_security_or_data_integrity",
-        "isolation_unproven",
-        "new_material_finding",
-        "--phase plan",
-        "--phase complete",
-        "widest scope derived for its actions",
-        "A normal full-branch review run after fixed-packet repairs",
-        "covers every action",
-        "--ordinary-post-repair-full-round <round-id>",
-        "Use it only in the complete phase",
-        "A qualifying packet review happened before the repairs, so it cannot close them.",
-        "Run its validator in place.",
-        "Do not copy the validator into the target repo",
-    ]
-    for token in rereview_reference_tokens:
-        if token not in rereview_reference:
-            fail(errors, "PD-DELIVER-REREVIEW-SCOPE-GATE", f"{rereview_reference_path} missing token: {token}")
-
-    rereview_script_tokens = [
-        "RISK_FLAGS",
-        "DIRECT_FULL_FLAGS",
-        "APPROVED_CONTRACT_EFFECTS",
-        "def derived_scope",
-        "def validate_approved_contract_basis",
-        "irreversible_mutation",
-        "user_visible_output_or_diagnostics",
-        "fallible_output_after_irreversible_mutation",
-        "schema_version must be 3",
-        "approved_contract_basis",
-        "changes_approved_public_contract must be true iff",
-        "effect uncertain requires isolation_unproven",
-        "requires both",
-        "plan-phase record must have an empty rounds array",
-        "complete-phase record must include at least one executed round",
-        "requires {expected_scope} rereview from its widest action",
-        "ordinary-post-repair-full-round",
-        "must cover every action",
-        "actions missing executed rereview evidence",
-    ]
-    for token in rereview_script_tokens:
-        if token not in rereview_script:
-            fail(errors, "PD-DELIVER-REREVIEW-SCOPE-GATE", f"{rereview_script_path} missing token: {token}")
-
-    try:
-        spec = importlib.util.spec_from_file_location("deliver_rereview_scope_validator", ROOT / rereview_script_path)
-        if spec is None or spec.loader is None:
-            raise RuntimeError("could not load validator module")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        isolated = {name: False for name in module.RISK_FLAGS}
-        mutation_output = dict(isolated)
-        mutation_output["irreversible_mutation"] = True
-        mutation_output["user_visible_output_or_diagnostics"] = True
-        ordered_failure = dict(mutation_output)
-        ordered_failure["fallible_output_after_irreversible_mutation"] = True
-        contract_change = dict(isolated)
-        contract_change["changes_approved_public_contract"] = True
-        uncertain_contract = dict(isolated)
-        uncertain_contract["isolation_unproven"] = True
-        inconsistent = dict(isolated)
-        inconsistent["fallible_output_after_irreversible_mutation"] = True
-        if module.derived_scope(isolated) != "targeted":
-            raise RuntimeError("isolated scope was not targeted")
-        if module.derived_scope(mutation_output) != "targeted":
-            raise RuntimeError("mutation/output scope was not targeted")
-        if module.derived_scope(ordered_failure) != "full":
-            raise RuntimeError("ordered-failure scope was not full")
-        if module.derived_scope(contract_change) != "full":
-            raise RuntimeError("approved-contract change scope was not full")
-        if module.derived_scope(uncertain_contract) != "full":
-            raise RuntimeError("uncertain approved-contract scope was not full")
-        module.validate_approved_contract_basis(
-            isolated,
-            {"effect": "restore", "source": "approved contract evidence"},
-            "functional approved-contract basis",
-        )
-        module.validate_approved_contract_basis(
-            contract_change,
-            {"effect": "change", "source": "approved contract evidence"},
-            "functional approved-contract basis",
-        )
-        module.validate_approved_contract_basis(
-            uncertain_contract,
-            {"effect": "uncertain", "source": "review evidence"},
-            "functional approved-contract basis",
-        )
-        try:
-            module.validate_approved_contract_basis(
-                isolated,
-                {"effect": "restore", "source": ""},
-                "functional approved-contract basis",
-            )
-        except module.RecordError:
-            pass
-        else:
-            raise RuntimeError("unsupported approved-contract restoration was accepted")
-        try:
-            module.derived_scope(inconsistent)
-        except module.RecordError:
-            pass
-        else:
-            raise RuntimeError("inconsistent ordered-failure flags were accepted")
-    except Exception as exc:
-        fail(errors, "PD-DELIVER-REREVIEW-SCOPE-GATE", f"{rereview_script_path} functional check failed: {exc}")
-
-    ownership_tokens = [
-        "Deliver-final-review-only targeted/full rereview topology",
-        "cross-process or concurrent/asynchronous lifecycle/completion, irreversible-mutation ordering, approved-contract change or restoration evidence, grouped-round scope rules",
-        "requirement for deterministic Deliver scope validation",
-        "Deliver skill owns the concrete scope-record schema and bundled validator",
-        "The Deliver-only topology does not apply to other consumers.",
-        "Deliver-only implementation-and-final-review test-persistence vocabulary",
-        "The Deliver-only vocabulary does not apply to other consumers.",
-    ]
-    for token in ownership_tokens:
-        if token not in ownership:
-            fail(errors, "PD-DELIVER-REVIEW-PROPORTIONALITY", f"{ownership_path} missing token: {token}")
+    code = "PD-DELIVER-REREVIEW-SCOPE-GATE"
+    check_section(errors, code, scope, "## Record Each Repair", (
+        "schema_version: 3", "finding_id", "repair_boundary", "approved_contract_basis",
+        "risk_flags", "required_scope", "scope_rationale",
+    ))
+    check_section(errors, code, scope, "## Validate Before Rereview", ("actions", "rounds", "checkpoint"))
+    check_section(errors, code, scope, "## Validate After Rereview", (
+        "round_id", "reviewed_finding_ids", "scope", "new_material_finding",
+    ))
+    # The Deliver CLI tests exercise the validator itself. Check the documented entry points here.
+    script = "scripts/validate_rereview_scope.py"
+    if not (ROOT / "skills/deliver" / script).is_file():
+        fail(errors, code, f"missing {script}")
+    for option in ("--phase plan", "--phase complete", "--ordinary-post-repair-full-round"):
+        if not any(script in line and option in line for line in scope.splitlines()):
+            fail(errors, code, f"missing repair command for {option}")
 
 
 def validate_architecture_guidance(errors: list[str]) -> None:

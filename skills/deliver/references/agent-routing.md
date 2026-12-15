@@ -18,7 +18,7 @@ Prefer an efficient available model that can meet the task's capability needs. F
 
 | Assignment | Model capability | Starting reasoning |
 | --- | --- | --- |
-| Mechanical edits, explicit copy or spacing replacements, deterministic checks, or bounded read-only extraction with an obvious pattern | Fast economical | `medium`, or the closest supported standard level |
+| Delegated mechanical edits, deterministic checks or bounded read-only extraction | Fast economical | `medium`, or the closest supported standard level |
 | Scoped implementation or investigation with clear behavior, local patterns, and acceptance criteria | General coding and tool use | `medium`; increase to `high` when meaningful logic or edge cases require it |
 | Ambiguous debugging, design judgment, integration behavior, security, public contracts, data integrity, migrations, concurrency, or substantive plan refinement and review | Strong coding or reasoning | `high`, or the closest supported strong level |
 | Difficult unresolved diagnosis, deep research or first-principles challenge, repeated review churn, or recovery after a capability-related failure | Strong reasoning appropriate to the unresolved problem | A supported level above `high`, such as `xhigh`, when available and justified |
@@ -35,9 +35,9 @@ With `collaboration.spawn_agent`, per-agent overrides use `model` and `reasoning
 
 In that tool, omitting `fork_turns` or using `"all"` inherits the parent's model and reasoning and disallows overrides. When full-history inheritance is necessary, omit overrides and record the actual route as inherited. Other hosts may expose different options; use their current schema rather than assuming these argument names work everywhere. If an effective setting is pinned by a custom agent, respect it and do not claim a requested override took effect.
 
-If a selected model or level becomes unavailable, choose another supported route that meets the capability floor and user constraints. If overrides are unavailable, use supported inheritance and record the limitation. If delegation itself is unavailable, follow Deliver's local-execution fallback. Do not present inherited or unverified settings as a successful model switch.
+If a selected model or level becomes unavailable, choose another supported route that meets the capability floor and user constraints. If overrides are unavailable, use supported inheritance and record the limitation. If delegation is unavailable, apply [Deliver’s implementation limits](../SKILL.md#5-implement-the-whole-plan). Do not present inherited or unverified settings as a successful model switch.
 
-Model selection does not change ownership or concurrency: implementation workers remain sequential, and fresh reviewers remain independent siblings of implementation workers. Use follow-up messages to steer an existing worker; changing its model requires a new assignment when the tool has no setting-change operation.
+Model selection does not change ownership or concurrency: implementation workers remain sequential, and reviewers must be independent of whoever implemented the change, including the parent. Use follow-up messages to steer an existing worker; changing its model requires a new assignment when the tool has no setting-change operation.
 
 ## Escalate From Evidence
 

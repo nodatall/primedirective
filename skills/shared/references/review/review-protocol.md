@@ -316,7 +316,7 @@ Blocking rule:
 
 ## Prompt execution protocol (required)
 
-For each prompt required by the active prompt profile, execute one-by-one in sequence:
+Run the active profile one prompt at a time. In Deliver, record evidence directly in the Deliver final review log below. Record shared repair and test evidence once and reference it where applicable. For other review logs follow these steps per prompt:
 
 1. Run prompt.
 2. Record findings using the shared material finding shape when a finding affects completion, safety, correctness, or verification confidence.
@@ -361,7 +361,7 @@ A targeted rereview is complete only when its record names:
 
 Escalate to a fresh `full` rereview when a repair crosses an architecture or trust boundary, changes cross-process coordination or lifecycle/completion semantics across concurrent or asynchronous boundaries, changes or protects a pre-repair failure boundary where a fallible user-visible output or diagnostic step runs after irreversible mutation, changes the approved caller-visible contract, broadly affects security or data integrity, cannot be shown to be isolated, or a targeted rereview discovers a new material defect. Moving validation or output before mutation as the repair does not erase that ordered pre-repair failure boundary. Restoring implementation behavior to a cited pre-repair approved contract remains `targeted` unless another full-review trigger applies. Mere mutation plus unchanged reporting remains `targeted` when the repair leaves their ordering and failure boundary unchanged and no other full-review trigger applies. Each repair action records its own required `rereview_scope`. When several repairs are grouped, use the widest scope required by any repair for the executed rereview round; an isolated action can remain `targeted` in its own record even when another action requires that grouped round to be `full`. A `full` rereview uses the normal fresh full-branch round and active prompt profile.
 
-Deliver enforces this decision with its bundled rereview-scope validator. Before rereview, every authorized repair must record the complete fixed Boolean risk-flag set, an `approved_contract_basis` with `effect: none | restore | change | uncertain` and a non-empty evidence or approval `source`, the validator-derived action scope, and an evidence-backed rationale. `changes_approved_public_contract` is true if and only if the effect is `change`; an `uncertain` effect keeps it false and requires `isolation_unproven`, which derives `full`. The validator derives `full` from any direct full-review flag and from `fallible_output_after_irreversible_mutation`. That ordered-failure flag requires both `irreversible_mutation` and `user_visible_output_or_diagnostics`; the two prerequisite flags without ordered failure remain `targeted` unless another full-review flag applies. After rereview, the validator rejects an executed round narrower than the widest derived action scope and rejects missing action coverage. A passing plan-phase validation is required before starting the repair rereview; a passing complete-phase validation is required before final-review completion. The concrete record schema and commands live in `skills/deliver/references/rereview-scope-record.md` so other protocol consumers do not inherit this Deliver-only artifact. Run that validator in place from the loaded Deliver skill root; do not copy it into the target repository or target diff.
+Use `skills/deliver/references/rereview-scope-record.md` for the scope schema, risk flags and validator commands. Require passing plan-phase validation before rereview and complete-phase validation before closing the batch.
 
 The validator checkpoints each batch in the final-review log. If another defect appears, preserve the executed round, then append and validate the next batch in the same record. Completing a batch records review coverage. Final review stays open until the findings are resolved.
 
@@ -387,7 +387,7 @@ Round behavior:
 - If the target review log does not exist, create it and start `review_round: 1`.
 - If the target review log exists, append a new round and increment `review_round`.
 
-For logs other than Deliver, initialize each new log with:
+Initialize non-Deliver logs with:
 
 - `review_mode: task | ad-hoc`
 - `branch_base_ref: <verified ref> | HEAD`
@@ -401,7 +401,7 @@ Log only executed prompts in profile order. For example, a short review without 
 - [x] Prompt I replayed the failing command and audited the result.
 - G skipped because no UI changed. H skipped because this is a local formatting change.
 
-Per prompt entry include:
+For logs other than Deliver, include per prompt:
 
 - `finding_count: 0` or `finding_count: <n>`
 - concrete findings, using the shared material finding shape when applicable

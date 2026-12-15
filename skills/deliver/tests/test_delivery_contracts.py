@@ -1,3 +1,4 @@
+import re
 import runpy
 import unittest
 from pathlib import Path
@@ -22,6 +23,30 @@ pending_decision
         errors = []
         CONTRACTS["check_section"](errors, "approval", text, "## Approval", ("plan_revision", "pending_decision"))
         self.assertEqual(errors, ["approval: ## Approval missing pending_decision"])
+
+    def test_deliver_checks_owners_and_cleanup_independently_of_wording(self):
+        read = Path.read_text
+        for file, omitted, expected in (
+            ("shared/references/review/finding-disposition.md", None, None),
+            ("deliver/SKILL.md", "skills/deliver/references/no-artifacts.md", "PD-DELIVER-CLEANUP"),
+            ("deliver/references/no-artifacts.md", "skills/shared/references/execution/finalization-gate.md", "PD-DELIVER-CLEANUP"),
+            ("deliver/references/worker-packet.md", "../SKILL.md#6-verify-each-change", "PD-DELIVER-VERIFICATION"),
+            ("deliver/SKILL.md", "skills/deliver/references/worker-packet.md", "PD-DELIVER-VERIFICATION"),
+        ):
+            with self.subTest(file=file, omitted=omitted):
+                path = ROOT / "skills" / file
+                source = read(path)
+                if omitted:
+                    changed = source.replace(omitted, "")
+                else:
+                    # Reflow prose without depending on a particular sentence.
+                    changed = re.sub(r"^([A-Z][a-z]+) ", r"\1  ", source, flags=re.M)
+                self.assertNotEqual(source, changed)
+                errors = []
+                with patch.object(Path, "read_text", lambda p: changed if p == path else read(p)):
+                    CONTRACTS["validate_deliver_terminal_gate"](errors)
+                    CONTRACTS["validate_deliver_review_proportionality"](errors)
+                self.assertEqual({error.split(":")[0] for error in errors}, {expected} if expected else set(), errors)
 
     def test_stamp_requires_exactly_one_revision_and_readiness_definition(self):
         path = ROOT / "skills/review-plan/SKILL.md"

@@ -83,7 +83,7 @@ Inspect `git status --short` before editing:
    - On explicit or unambiguous proposal approval, leave read-only mode only to apply those accepted, still-safe edits to the permitted plan and notes. Record their disposition, then run a fresh read-only round on the result. Further fixes need their own approval. A rejection or unresolved decision grants no edit authority.
 4. Set the effective max round count to `8`.
 5. For each round from 1 through 8:
-   - Record the current plan and notes revisions before each review. If either changes during a round, discard stale conclusions and review the current inputs.
+   - Record the current plan and notes revisions before each review. Apply Deliver’s Approval And Resume rule to changes during a round. Record verified cosmetic differences without restarting. Discard stale conclusions and repeat on material or uncertain changes.
    - Spawn one fresh read-only reviewer subagent for the round.
    - If a fresh reviewer cannot be spawned, stop immediately; this workflow requires a fresh reviewer for every round.
    - Request the strongest appropriate reasoning tier for plan review, following `reasoning-budget.md`.

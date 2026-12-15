@@ -15,7 +15,6 @@ Always load:
 
 - `skills/shared/references/plain-language.md`
 - `skills/shared/references/reasoning-budget.md`
-- `skills/deliver/references/agent-routing.md` before choosing settings for any subagent
 - `skills/shared/references/analysis/verification-pivot.md`
 
 Load these before the named decision or action:
@@ -28,13 +27,13 @@ Load these before the named decision or action:
 - `skills/deliver/references/model-analysis.md` when `--neon-analysis` or `--carbon-analysis` is present
 - `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists. Apply its rules for reading, creating, and updating the architecture doc directly.
 - `skills/shared/references/review/finding-disposition.md` before implementation may add or change tests
-- `skills/deliver/references/worker-packet.md` before assigning a worker
+- `skills/deliver/references/agent-routing.md` before assigning any subagent
 - `skills/shared/references/review/review-protocol.md` (Full-branch comparison at kickoff, full protocol before final review), `skills/shared/references/review/finding-disposition.md` and `skills/deliver/references/rereview-scope-record.md` before final review
 - `skills/shared/references/execution/finalization-gate.md` before any terminal handoff
 
-The shared references own their detailed rules. With `--no-artifacts`, apply the retention and cleanup rules in `skills/deliver/references/no-artifacts.md` throughout this skill and its delegated workflows; all other gates still apply. Apply their Deliver-only `test_disposition` and final-review `rereview_scope` rules only to Deliver. Do not copy their rubrics here or apply them to other review workflows.
+Apply the selected retention rules to delegated workflows too. The shared references own their detailed rules.
 
-For every subagent assignment, use `skills/deliver/references/agent-routing.md` to select an available model and supported reasoning effort by task difficulty and role. Its Deliver-specific rules take precedence over the generic role defaults in `reasoning-budget.md`; keep the parent model and the existing worker and review topology unchanged.
+Use Deliver’s routing rules over generic role defaults in `reasoning-budget.md`. Keep the parent model unchanged.
 
 ## Commands And Modes
 
@@ -73,7 +72,7 @@ For interrupted `--no-artifacts` cleanup, resume from the `cleanup_ready` checkp
 - A short reply such as `go ahead`, `continue` or `ship it` answers only the outstanding question, or resumes already authorized work. If unclear, ask which decision applies. A pending `$review-plan` proposal takes precedence over an earlier implementation prompt. Route approval to that skill for the proposed edits and fresh review only. After a requested plan review, record the latest decision and revisions, and stop for separate implementation approval even with `--fast`.
 - Start implementation only on approval of the current refined plan (including an unambiguous reply to that request) or the initial `--fast` waiver. First verify every requested gate, including a current `ready_for_implementation: yes` for requested plan review. Readiness alone never grants permission.
 - Compare changes since review before applying a reply. Checkbox progress and proven cosmetic edits preserve review and approval. Record the verified difference with the current hashes. Changed requirements, acceptance criteria, risk or execution decisions in either document invalidate affected proposals, reviews and approval. Reconcile scope in the plan, repeat affected gates and refinement, then obtain fresh approval. If the difference cannot be established, treat it as material.
-- Reuse valid research and Pro evidence. Recover interrupted submissions from their memos and original sessions. Never automatically repeat paid work. If another submission is necessary, ask for it or an explicit gate waiver.
+- Reuse valid research and external reviews. Resolve any pending attempt under Run Optional Gates before continuing.
 
 Commit locally by default on new and existing branches. Require explicit user authority for each rebase, push or PR creation/update. Verify destination, scope and included commits first. Recheck validation and review after history changes. Leave merging and branch deletion to separately requested `$ship-branch` or merged-branch cleanup.
 
@@ -81,7 +80,7 @@ Commit locally by default on new and existing branches. Require explicit user au
 
 For a fixed, approved execution plan or fixed remediation packet, resume at implementation without refining again. Packet approval authorizes only its fixed repairs.
 
-Its review replaces Deliver's initial full review only when `skills/shared/references/review/review-protocol.md` accepts its fail-closed attestation. The evidence must prove the active workflow, unchanged base commit/tree/diff, complete full-branch profile, fresh reviewer, final quality audit, findings, repair authorization, and fixed stop boundary. Otherwise run the normal fresh full review.
+Accept an earlier full review only through the fixed packet attestation in `skills/shared/references/review/review-protocol.md`. Otherwise require the ordinary fresh full review.
 
 Return to refinement only after a material plan change or when implementation evidence exposes a blocking contradiction.
 
@@ -133,6 +132,10 @@ Preserve useful researched implementation details in linked notes as directed by
 
 ### 3. Run Optional Gates
 
+For each requested Pro, Neon or Carbon review, check its memo first. Before submission, save a `pending` attempt there with the run (plan key, branch, kickoff HEAD), target, time, `plan_revision`, `notes_revisions` and other input hashes. Keep earlier attempts. Record the browser session or job ID as soon as available. Update the attempt with its outcome and resulting revisions when applying findings.
+
+After interruption, locate the original conversation or job using the memo and thread, even if the ID was never saved. Wait for any active submission. Match the run and inputs before using its result. Never automatically resubmit. If delivery is uncertain, the result is unavailable or the inputs are materially stale, stop for explicit resubmission approval or a waiver. Record that decision.
+
 With `--deep-research`, use `skills/shared/references/planning/deep-research.md`. Run local reconnaissance, write `tasks/tmp/research-plan-<plan-key>.md`, apply adopted findings to the execution plan and linked implementation notes as appropriate, and print a short `Deep Research Summary`.
 
 Do not continue to Pro analysis, refinement, review, or implementation until the memo has its exact Deep Research Completion Stamp. All material findings must be applied or dispositioned, and the memo must end with `evidence_bar_met: yes`. Keep repairing an incomplete pass. Stop only for unavailable web access, unsafe context exposure, a required user decision, or when the user explicitly drops `--deep-research`.
@@ -147,7 +150,7 @@ Run at least one refinement round. Use a fresh reviewer subagent by default when
 
 Every refinement round must apply the Plain-Language Review in `skills/deliver/references/plan-format.md` to the whole plan, including its cut pass and additions from research or other reviews. Difficulty understanding the plan is a material issue. Unnecessary length is also a material issue. Fix it and rereview before requesting approval or starting `--fast` implementation; a short chat summary does not substitute for a readable plan.
 
-Give each refinement reviewer the plan and its linked implementation notes. When a round finds a material issue or changes either document, edit only those planning artifacts and run a full post-edit round. Do not create a separate refinement log. Stop when a round finds no material scope, execution, or readability issue or after 8 rounds. At the limit, show the exact unresolved blocker and do not implement.
+Give each refinement reviewer the plan and its linked implementation notes. Edit only those planning artifacts. Run a fresh full round after a material issue or a material change to either document. Verified cosmetic edits alone preserve the round per Approval And Resume. Do not create a separate refinement log. Stop when a round finds no material scope, execution, or readability issue or after 8 rounds. At the limit, show the exact unresolved blocker and do not implement.
 
 If the user requests adversarial plan review, run `$review-plan` before implementation approval. Check its latest completion stamp against the current plan and notes under Approval And Resume.
 
@@ -167,17 +170,21 @@ In `--fast` mode, mention the skipped initial pause. In all modes stop for:
 
 Start only from the canonical approved execution plan. At approval or the initial waiver, capture its fingerprint per Deliver evidence in `skills/shared/references/execution/finalization-gate.md`. Choose the next unchecked item in file order unless evidence makes another order clearly better; update the plan before changing order.
 
-Read the relevant linked implementation notes before implementing each item and include their path and section references in its worker packet. Update findings when implementation disproves them, keeping scope changes and unresolved decisions in the plan.
+Read the relevant linked implementation notes before implementing each item. Update findings when implementation disproves them, keeping scope changes and unresolved decisions in the plan.
 
 Before adding logic, find where the behavior is decided today and how callers use it. Reuse that implementation when its rules fit the request. If the behavior already exists, verify it. If sharing would force unrelated callers through new flags or exceptions, keep the distinct behavior local. Among correct solutions, prefer the one a maintainer can trace and safely change. Add an abstraction when it makes a rule, dependency, or variation that exists today easier to manage. Identify repo-local implementation and validation patterns as needed.
 
-Use a private active-step note only when helpful. For each non-trivial item, create the packet from `skills/deliver/references/worker-packet.md` and assign one worker by default when workers are available. Never run implementation workers in parallel. Only read-only discovery or review lanes, such as `$repo-sweep --swarm`, may run in parallel. The orchestrator implements directly only when workers are unavailable. Do not mention whether reviewers or workers were used unless it creates a real blocker or residual risk.
+The parent may implement directly without a packet only for an unambiguous, low-risk mechanical edit with one precise check, such as correcting a known typo. If judgment, behavior or wider validation is involved, use a worker. Stop direct work if the assumption fails. Refinement, requested reviews, approval rules and final review still apply.
 
-Before keeping a new or changed test as permanent coverage, use `skills/shared/references/review/finding-disposition.md`. Record `test_disposition: permanent | table_case | probe_only | no_test` and a concise evidence-backed rationale. A disposable or historical fixture without a permanent-test path uses `probe_only`; do not invent a permanent test harness. Every implementation change still needs verification.
+For all other work, including substantive repairs, assign one worker at a time with `skills/deliver/references/worker-packet.md`. Only read-only discovery or review may run in parallel. Use an active-step note only when helpful.
+
+On hosts without delegation, implement locally with the same scope and checks. Disclose the limitation. Never waive a required independent review.
+
+When tests may change, decide `test_disposition` and record the rationale under Deliver Test Value in `skills/shared/references/review/finding-disposition.md` before assigning or keeping permanent coverage.
 
 After each useful item:
 
-1. Run the narrow check that proves it.
+1. Verify the result under Verify Each Change below, including any worker evidence.
 2. Inspect the index and commit only the useful item or tightly coupled group. Use path-specific commits for wholly owned files when unrelated changes are staged. Preserve unrelated staged and unstaged edits. Stop if ownership overlaps and cannot be separated safely. Never create an empty commit.
 3. Check off the item and update later plan items only when evidence changes the right path. Keep the plan readable and omit routine transcripts and commit SHAs.
 4. After every useful commit or plan update, reopen the whole plan and start the next unchecked item.
@@ -198,11 +205,11 @@ After implementation starts, stop only for a required user decision, a missing e
 
 Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Pass the verified comparison commit and current execution plan to the reviewer. Complete the run log’s `deliver-final` block as you go. Keep the log through finalization.
 
-Run one initial fresh full-branch review with a fresh final reviewer when available. Do not add a second full review as ceremony. Fix authorized, verified, in-scope findings, rerun the affected checks, and update the plan.
+Require one fresh full-branch review, subject to the fixed packet rule above. Use an independent reviewer when available. On a host without delegation, run the full protocol separately and disclose self-review. Stop if a requested gate requires independence and no independent reviewer is available. Fix authorized, verified, in-scope findings, rerun the affected checks, and update the plan.
 
-Before any repair rereview, follow `skills/deliver/references/rereview-scope-record.md`. For fixed-packet repairs, record every action before the first post-repair review. Run its plan-phase check before rereview and its complete-phase check after recording the rounds. Do not copy its validator into the target repo or target diff. The validator-derived action scope and grouped widest scope are authoritative. Do not complete review, archive, or finalize unless the required check passes.
+Use `skills/deliver/references/rereview-scope-record.md` for every repair, including fixed packets. Pass plan-phase validation before the first post-repair review of each batch and complete-phase validation before closing it. Preserve every round. Failed or missing evidence blocks archive and finalization.
 
-Skip final review only when a real blocker prevents it. Stop with the blocker and do not claim completion.
+If review is blocked, stop and report why.
 
 ### 8. Archive And Finalize
 

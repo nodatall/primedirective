@@ -57,7 +57,7 @@ These gates apply when the caller is `$deliver --pro-analysis`.
 
 Before starting the ChatGPT browser run, confirm the plan key and the current planning phase.
 
-For `$deliver --pro-analysis`, the readable execution plan must already exist as `tasks/execution-plan-<plan-key>.md`. Use that plan plus selected repo context as the Pro browser input. Do not run Pro against only the raw conversation when a deliver plan has not yet been created, and do not require a separate user review before the Pro pass.
+For `$deliver --pro-analysis`, the readable execution plan must already exist as `tasks/execution-plan-<plan-key>.md`. Follow [Run Optional Gates](../../../deliver/SKILL.md#3-run-optional-gates) before starting or recovering a submission. Use that plan plus selected repo context as the Pro browser input. Do not run Pro against only the raw conversation when a deliver plan has not yet been created, and do not require a separate user review before the Pro pass.
 
 Include relevant linked implementation notes in the selected plan context. Follow `skills/deliver/references/plan-format.md` when placing adopted findings: scope, behavior, limits, acceptance criteria, and stop conditions stay in the execution plan; useful verified implementation mechanics may be retained in its linked durable implementation notes.
 
