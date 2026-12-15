@@ -7,6 +7,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 | Path | Responsibility and entry point |
 | --- | --- |
 | `skills/<skill>/` | Owns a workflow's activation, behavior, and completion rules in `SKILL.md`. Skill-specific references and scripts live beside that entry point. |
+| `skills/deliver/scripts/` | Checks the approved plan and review log from the target repo. The read-only finalization check replays the repair validator’s checkpoints. The parent owns evidence assessment and cleanup. |
 | `skills/shared/references/` | Owns reusable rules that named workflows load as needed. `contract-ownership.md` records the owner of each shared contract and its consumers. |
 | `.codex-plugin/plugin.json`, `.mcp.json`, and `hooks/` | The plugin manifest exposes `skills/` and the local `delegate_to` MCP server. `hooks/hooks.json` registers runtime events and dispatches them to the corresponding local hook script. |
 | `skills/delegate-to/scripts/` | The local MCP server starts, tracks, and cancels delegate jobs. The job runner owns assignment and progress state. The OpenCode sandbox owns workspace access for agent jobs. For plan reviews the host builds a packet from selected snapshot files and line ranges, then sends it directly without launching an agent or a loopback server. The host relay owns the saved Surplus credential, verifies the configured inference route, and sets review effort and records available charges. |
@@ -24,6 +25,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 ## Checks
 
 - Run `python3 scripts/validate-skill-contracts.py` for changes to skill metadata, shared rules, and their consumers.
+- Run `python3 -B -m unittest discover -s skills/deliver/tests` for approval, repair and finalization checks.
 - Run `python3 -B -m unittest discover -s skills/delegate-to/tests -v` for local delegate lifecycle, routing, and Git scope checks. These tests use a scripted provider and disposable data.
 - Exercise fresh and repeated installs in isolated host configurations when changing skill discovery or link handling. Check workflow behavior through the public skill entry point when changing its contract.
 - Review changes to public skill entry points, shared ownership, and host wiring against this document and the [shared architecture guidance](../skills/shared/references/architecture/architecture-guidance.md).

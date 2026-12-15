@@ -92,7 +92,7 @@ MIRROR_CHECKS = [
         },
         "single": [
             "finalization-baseline-<plan-key>",
-            'git status --porcelain=v1 > "$baseline_tmp"',
+            'git status --porcelain=v1 --untracked-files=all > "$baseline_tmp"',
         ],
         "together": [],
     },
@@ -725,9 +725,14 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
     for token in ("$deliver", "--deep-research", "--pro-analysis", "--fast", "--no-artifacts", "approval"):
         if token not in deliver_agent:
             fail(errors, "PD-DELIVER-AGENT-PROMPT", f"Deliver default prompt missing {token}")
-    for token in ("review-deliver-final-<plan-key>.md", "execution-plan-<plan-key>.md", "$deliver", "--no-artifacts"):
-        if token not in finalization_gate:
-            fail(errors, "PD-DELIVER-FINALIZATION-GATE", f"finalization-gate.md missing {token}")
+    check_section(errors, "PD-DELIVER-FINALIZATION-GATE", finalization_gate, "## Deliver evidence", (
+        "review-deliver-final-<plan-key>.md", "validate_finalization.py", "--fingerprint", "--no-artifacts",
+    ))
+    check_section(errors, "PD-DELIVER-CLEANUP", finalization_gate, "## Deliver With `--no-artifacts`", (
+        "artifact_inventory", "cleanup_ready", "resume",
+    ))
+    if not (ROOT / "skills/deliver/scripts/validate_finalization.py").is_file():
+        fail(errors, "PD-DELIVER-FINALIZATION-GATE", "missing Deliver finalization validator")
 
 
 def validate_review_plan_contract(errors: list[str]) -> None:

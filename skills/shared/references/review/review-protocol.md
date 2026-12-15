@@ -332,7 +332,7 @@ Rules:
 - The main agent owns disposition and repair. Repairs are authorized only when the parent workflow permits them: legacy task execution review, `$deliver` final review for in-scope correctness fixes, `/goal $repo-sweep`, or repo-sweep after explicit user approval. A standalone `$review-chain` is report-first unless the user explicitly asked for fixes.
 - If the main agent repairs a finding during an authorized execution context, rerun the relevant checks and continue to remaining prompts in the same round.
 - Do not mark prompts complete retroactively from one combined pass.
-- If a prompt is outside the active prompt profile, mark it `not applicable` with a short reason rather than leaving it incomplete.
+- Omit prompts outside the active profile. Explain any inapplicable conditional prompt.
 - Compare the implementation against the task contract when `tasks/tmp/plan-task-<task-id>.md` exists; treat unexplained contract drift as a finding.
 - When the task contract exists, verify `acceptance_checks`, `reference_patterns`, `test_first_plan`, and any `trust_boundary_notes` against the actual implementation and recorded verification evidence.
 - Use the calibration examples in `review-calibration.md` to stay skeptical of superficial approvals, especially when a feature renders but does not deliver the promised interaction.
@@ -372,21 +372,22 @@ For Deliver final-review remediation, this targeted-or-full fresh rereview satis
 Create and maintain log files:
 
 - Task review: `tasks/tmp/review-task-<task-id>.md`
-- One-shot final review: `tasks/tmp/review-task-final-<plan-key>.md`
+- Deliver final review: use the existing run log at `tasks/tmp/review-deliver-final-<plan-key>.md` as described below.
+- Legacy one-shot final review: `tasks/tmp/review-task-final-<plan-key>.md`
 - Ad-hoc review: `tasks/tmp/review-task-ad-hoc-<yyyy-mm-dd>.md`
 
 Activation-to-log mapping:
 
 - `$review-chain` with a specific `<task-id>`: use `tasks/tmp/review-task-<task-id>.md`
 - `$review-chain` without a task ID: use `tasks/tmp/review-task-ad-hoc-<yyyy-mm-dd>.md`
-- One-shot final automatic full-branch review: use `tasks/tmp/review-task-final-<plan-key>.md`
+- Legacy one-shot final automatic full-branch review: use `tasks/tmp/review-task-final-<plan-key>.md`
 
 Round behavior:
 
 - If the target review log does not exist, create it and start `review_round: 1`.
 - If the target review log exists, append a new round and increment `review_round`.
 
-Initialize each new log with:
+For logs other than Deliver, initialize each new log with:
 
 - `review_mode: task | ad-hoc`
 - `branch_base_ref: <verified ref> | HEAD`
@@ -394,17 +395,11 @@ Initialize each new log with:
 - `review_round: 1`
 - `review_scope: sub-task | full-branch`
 
-Checklist (in order):
+Log only executed prompts in profile order. For example, a short review without frontend or production implications might record:
 
-- [ ] Prompt A: Review current review scope
-- [ ] Prompt B: Review second pass on current review scope
-- [ ] Prompt C: Code quality pass
-- [ ] Prompt D: LARP assessment
-- [ ] Prompt E: Clean up slop
-- [ ] Prompt F: Thorough testing
-- [ ] Prompt G: Frontend evidence review (or mark not applicable with reason)
-- [ ] Prompt H: Production readiness validation (or mark not applicable with reason)
-- [ ] Prompt I: Final completion audit
+- [x] Prompt A reviewed the argument parsing and caller checks.
+- [x] Prompt I replayed the failing command and audited the result.
+- G skipped because no UI changed. H skipped because this is a local formatting change.
 
 Per prompt entry include:
 
@@ -434,7 +429,32 @@ Completion gates:
 Deletion gate:
 
 - Provide user-visible summary of latest round.
-- Delete review log after all required checks and any requested harness drift report complete unless `--preserve-review-artifacts` is active for the parent trigger.
+- Delete standalone review logs after required checks and requested harness reports unless `--preserve-review-artifacts` is active. Execution workflows retain logs through finalization.
+
+### Deliver final review log
+
+Use one fenced JSON block in the existing run log in place of a second checklist. Begin with the approved plan fingerprint. Fill in the actual evidence as prompts run, using references to longer entries in the same log where useful. Reopen the block before further work. Keep prior rounds and all repair checkpoints intact and move the block to the end for final validation. A header or a prior round cannot close the current review.
+
+```deliver-final
+{
+  "plan": "tasks/archive/2026-12-15-format/execution-plan-format.md",
+  "sha256": "<approval fingerprint from the finalization gate>",
+  "scope": "full-branch",
+  "profile": "codex-short",
+  "prompts": {"A": "Checked date parsing against CLI callers", "I": "Replayed valid and invalid dates"},
+  "skipped": {"G": "No UI", "H": "Local formatting only"},
+  "findings": {},
+  "audit": {
+    "incorrect_or_overstated_findings": "None after replaying the reported input",
+    "missed_material_issues": "None after testing invalid days",
+    "severity_or_disposition_adjustments": "None after checking the exit code"
+  },
+  "validation": {"passed": true, "evidence": "CLI date tests passed, including leap days"},
+  "open": []
+}
+```
+
+Set `plan` to the exact repo-relative final path. Use `prompts` in execution order and give reasons in `skipped` for each unused G or H. Key `findings` by every material finding ID across rounds, including fixed packets and follow-ups. Use the shared finding fields with lowercase `disposition` and `evidence`, for example `"F1": {"disposition": "fix", "evidence": "See F1 and passing CLI rerun above"}`. All `fix` IDs require matching completed repair history. Carry justified `residual risk` into handoff and explain `no action`. Put pending issues and decisions in `open` until resolved. Record actual checks and outcomes. Empty findings and open lists mean the reviewer explicitly found none or resolved them all.
 
 ## Branch stability for explicit review activation
 

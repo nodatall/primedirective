@@ -68,7 +68,7 @@ Use the top of `tasks/tmp/review-deliver-final-<plan-key>.md` for a brief run re
 - Keep branch, kickoff HEAD, baseline path, verified comparison or blocker, effective `options` (including requested reviews and cleanup mode) and `artifact_inventory` of exact run-owned paths as created.
 - Record `pending_decision`, what the user authorized and when, and the reviewed `plan_revision` and `notes_revisions` (paths and content hashes, e.g. `git hash-object -- <file>`, or none for absent notes). Keep the approved revisions distinct from subsequent progress edits.
 
-On resume, first reopen that record, the exact plan, linked notes and any requested review log and memos. Verify branch, original baseline, revisions and current gate evidence before acting. Restore options even if omitted in the reply. Recover missing evidence from the thread and files or stop for the specific gap. Never replace the baseline or infer approval from a filename.
+For interrupted `--no-artifacts` cleanup, resume from the `cleanup_ready` checkpoint under `skills/shared/references/execution/finalization-gate.md`. Otherwise, on resume first reopen that record, the exact plan, linked notes and any requested review log and memos. Verify branch, original baseline, revisions and current gate evidence before acting. Restore options even if omitted in the reply. Recover missing evidence from the thread and files or stop for the specific gap. Never replace the baseline or infer approval from a filename.
 
 - A short reply such as `go ahead`, `continue` or `ship it` answers only the outstanding question, or resumes already authorized work. If unclear, ask which decision applies. A pending `$review-plan` proposal takes precedence over an earlier implementation prompt. Route approval to that skill for the proposed edits and fresh review only. After a requested plan review, record the latest decision and revisions, and stop for separate implementation approval even with `--fast`.
 - Start implementation only on approval of the current refined plan (including an unambiguous reply to that request) or the initial `--fast` waiver. First verify every requested gate, including a current `ready_for_implementation: yes` for requested plan review. Readiness alone never grants permission.
@@ -165,7 +165,7 @@ In `--fast` mode, mention the skipped initial pause. In all modes stop for:
 
 ### 5. Implement The Whole Plan
 
-Start only from the canonical approved execution plan. Choose the next unchecked item in file order unless evidence makes another order clearly better; update the plan before changing order.
+Start only from the canonical approved execution plan. At approval or the initial waiver, capture its fingerprint per Deliver evidence in `skills/shared/references/execution/finalization-gate.md`. Choose the next unchecked item in file order unless evidence makes another order clearly better; update the plan before changing order.
 
 Read the relevant linked implementation notes before implementing each item and include their path and section references in its worker packet. Update findings when implementation disproves them, keeping scope changes and unresolved decisions in the plan.
 
@@ -196,7 +196,7 @@ After implementation starts, stop only for a required user decision, a missing e
 
 ### 7. Run Final Review
 
-Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Pass the verified comparison commit and current execution plan to the reviewer. Append to the run's final-review log and keep it through finalization.
+Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Pass the verified comparison commit and current execution plan to the reviewer. Complete the run log’s `deliver-final` block as you go. Keep the log through finalization.
 
 Run one initial fresh full-branch review with a fresh final reviewer when available. Do not add a second full review as ceremony. Fix authorized, verified, in-scope findings, rerun the affected checks, and update the plan.
 
@@ -210,14 +210,14 @@ With `--no-artifacts`, follow the completion checks and deletion sequence in `sk
 
 After final-review findings are dispositioned and required repairs are verified:
 
-1. Move `tasks/execution-plan-<plan-key>.md` to `tasks/archive/<yyyy-mm-dd>-<plan-key>/execution-plan-<plan-key>.md`.
+1. Record the exact destination in the run log. Move `tasks/execution-plan-<plan-key>.md` to `tasks/archive/<yyyy-mm-dd>-<plan-key>/execution-plan-<plan-key>.md`.
 2. If `tasks/ui-mockup-<plan-key>.html` exists, move it into the same directory as `ui-mockup-<plan-key>.html` so its relative link still works.
 3. Move `tasks/implementation-notes-<plan-key>.md`, when present, into the same archive directory. Keep existing authoritative guides in place. Repair relative links affected by the move, including backlinks, and verify that the archived plan's implementation references still resolve.
 4. Leave the archived plan readable. Do not turn it into an audit log.
-5. Remove disposable active-step files unless a blocker still needs them. Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk unless the user requested preserved artifacts. Preserve linked implementation notes when cleaning up temporary research, Pro, Neon or Carbon memos.
+5. Run the bundled `validate_finalization.py` check in `skills/shared/references/execution/finalization-gate.md` on that exact archive. Only after it passes, remove disposable active-step files unless a blocker still needs them. Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk unless the user requested preserved artifacts. Preserve linked implementation notes when cleaning up temporary research, Pro, Neon or Carbon memos.
 6. Commit the archive move and every final-review, checklist, cleanup, implementation, or validation edit before handoff.
 
-Run the `$deliver` readable-plan path in `skills/shared/references/execution/finalization-gate.md` immediately before the final handoff. Search the entire live or archived plan for unchecked items; with `--no-artifacts`, make this check before cleanup. Continue when any in-scope item remains unless a real blocker prevents it. Commit any new closeout work.
+Finish the finalization gate immediately before handoff. Continue any unchecked work unless a real blocker prevents it.
 
 ## Handoffs
 
