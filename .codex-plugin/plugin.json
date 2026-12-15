@@ -14,6 +14,7 @@
     "review"
   ],
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Prime Directive",
     "shortDescription": "Workflow skills for planning, execution, review, and repo ops",

@@ -31,7 +31,8 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 
 | Skill | What it does |
 | --- | --- |
-| `deliver` | Use `$deliver` for the main planning, implementation, and review workflow. After you talk through what you want to build, it turns the conversation into a plain Markdown plan with checkboxes, optionally runs `--deep-research` or `--pro-analysis`, improves the plan, shows it for review, then implements it task by task with focused subagents, commits, validation, and final review. Use `--fast` only when you want to skip the initial plan-review pause. Add `--no-artifacts` to use planning and review documents normally, then delete them after successful completion instead of archiving. |
+| `deliver` | Use `$deliver` for the main planning, implementation, and review workflow. After you talk through what you want to build, it turns the conversation into a plain Markdown plan with checkboxes, optionally runs `--deep-research`, `--pro-analysis`, `--neon-analysis`, or `--carbon-analysis`, improves the plan, shows it for review, then implements it task by task with focused subagents, commits, validation, and final review. Use `--fast` only when you want to skip the initial plan-review pause. Add `--no-artifacts` to use planning and review documents normally, then delete them after successful completion instead of archiving. |
+| `delegate-to` | Use `$delegate-to carbon` or `$delegate-to neon` to delegate a question, a scoped plan or code review, or an implementation in an assigned worktree. Codex returns the result and evidence to the same chat. |
 | `orchestrator` | Use `$orchestrator` to make the current chat coordinate subagents. Prefix tasks with `!` to delegate them; the parent chooses each worker's model and reasoning effort, coordinates ownership, and checks the result. Use `$orchestrator off` to end the convention. |
 | `clarifier` | Use `$clarifier` when you want it to reconstruct the relevant context, question the apparent main point, and search supported directions in parallel. It returns concise feedback and useful directions by default; ask explicitly for a rewrite when you want one selected natural revision. |
 | `plain-language` | Use `$plain-language` when you want a shorter, clearer, plainer answer or rewrite. |
@@ -55,6 +56,14 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 
 ## Skill Details
 
+### `$delegate-to`
+
+Use `$delegate-to carbon review this plan` or `$delegate-to neon review this plan` for a second opinion in the current chat. Codex gathers the latest plan, notes and relevant code excerpts locally. The bridge sends one high-reasoning request, without tools or automatic retries. Codex checks the findings locally and reports the cost when available.
+
+Use `$delegate-to carbon review PR #123` or `$delegate-to neon review this branch diff` for a diff-first review. Either model can inspect related files in a scoped snapshot over multiple requests. Questions need no checkout. Implementation uses a clean linked worktree. Codex can continue independent work while a job runs and can cancel it on request.
+
+The local bridge uses the bundled OpenCode 2.4.6 CLI on macOS and an active Surplus sign-in. OpenCode Desktop can stay closed. Both routes require the Surplus marketplace through OpenRouter with Protected privacy or higher. [Skill and workflow details](skills/delegate-to/SKILL.md)
+
 ### `$orchestrator`
 
 Run `$orchestrator` once in a chat, then send tasks such as `! Fix the button spacing` or `! Investigate the duplicate checkout requests`. The parent stays responsible for context, worker assignments, verification, and the answer. Codex directly selects each worker's model and reasoning effort from the current runtime using task demands, documented capabilities, and available cost or latency information. It uses no separate routing model or service. New models become eligible when the runtime exposes them; the skill contains no fixed model list or model-to-task table. Each model-routed worker receives a focused brief; full-history workers inherit the parent's settings when the runtime requires it.
@@ -67,6 +76,7 @@ Modifiers:
 
 - `--deep-research`: run web-backed operator/current-practice research after the readable execution plan exists, synthesize adopted findings into the plan, then continue to Pro analysis when requested or refinement when not.
 - `--pro-analysis`: run ChatGPT Pro browser escalation after the readable execution plan exists, synthesize findings into the plan, then refine and ask the user to review the Markdown file only after the Pro synthesis gate succeeds.
+- `--neon-analysis` and `--carbon-analysis` request one high-reasoning plan review per named model. Deliver verifies and applies adopted findings before refinement and plan approval.
 - `--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.
 - `--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately; validation, final review, archive, commit, and finalization still run.
 - `--no-artifacts`: create and use planning and review documents normally, keep them while work is in progress, then delete the run's workflow files after successful completion instead of archiving. Keep generated workflow files out of commits. Combine with `--fast` to also skip the initial plan-review pause.

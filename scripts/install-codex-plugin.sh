@@ -14,7 +14,9 @@ CODEX_PLUGIN_PATH="${CODEX_PLUGIN_DIR}/prime-directive"
 CODEX_BIN="${CODEX_BIN:-}"
 
 if [[ -z "$CODEX_BIN" ]]; then
-  if [[ -x "/Applications/ChatGPT.app/Contents/Resources/codex" ]]; then
+  if [[ -x "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" ]]; then
+    CODEX_BIN="/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+  elif [[ -x "/Applications/ChatGPT.app/Contents/Resources/codex" ]]; then
     CODEX_BIN="/Applications/ChatGPT.app/Contents/Resources/codex"
   elif command -v codex >/dev/null 2>&1; then
     CODEX_BIN="$(command -v codex)"

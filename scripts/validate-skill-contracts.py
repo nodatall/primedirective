@@ -630,7 +630,7 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
             fail(errors, "PD-DELIVER-BRANCH", f"skills/deliver/SKILL.md missing branch-preservation rule: {token}")
 
     deliver_tokens = [
-        "The normal order is: plan -> optional deep research -> optional Pro analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff.",
+        "The normal order is: plan -> optional deep research -> optional Pro, Neon or Carbon analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff.",
         "Execution scope is the entire unchecked remainder of `tasks/execution-plan-<plan-key>.md`",
         "plain-language deliver requests such as `deliver`, `refine it`, `implement deliver`, `deliver this`, `start deliver`, or `continue deliver`",
         "Later messages such as `implement`, `implement deliver`, `implement the doc`, `implement this plan`, `go ahead`, `start`, `continue`, `finish it`, `do it`, or `ship it` approve or resume the active plan",
@@ -664,6 +664,9 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
         "Deep Research Summary",
         "Do not continue to Pro analysis, refinement, review, or implementation until the memo has its exact Deep Research Completion Stamp",
         "With `--pro-analysis`, use `skills/shared/references/analysis/pro-browser-analysis.md`.",
+        "With `--neon-analysis` or `--carbon-analysis`, use `skills/deliver/references/model-analysis.md`.",
+        "tasks/tmp/neon-analysis-<plan-key>.md",
+        "tasks/tmp/carbon-analysis-<plan-key>.md",
         "tasks/tmp/pro-analysis-<plan-key>.md",
         "Pro Findings Summary",
         "Do not refine, review, or implement until the required browser evidence and synthesis fields are complete",
