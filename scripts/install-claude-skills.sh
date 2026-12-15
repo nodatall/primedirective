@@ -9,7 +9,7 @@ CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-${CLAUDE_CONFIG_DIR}/skills}"
 
 mkdir -p "$CLAUDE_SKILLS_DIR"
 
-for skill_name in create-architecture bootstrap-repo-rules; do
+for skill_name in create-architecture bootstrap-repo-rules plan-to-goal; do
   remove_owned_retired_skill_link "$ROOT_DIR" "$CLAUDE_SKILLS_DIR/$skill_name"
 done
 

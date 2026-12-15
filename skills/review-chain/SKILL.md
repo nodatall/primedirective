@@ -50,7 +50,7 @@ Default behavior is report-first. Do not patch files from standalone `$review-ch
 
 ## Scope
 
-- Task mode review: review all branch changes vs `origin/main`, including working-tree edits, against the selected execution plan.
+- Task mode review: use Full-branch comparison in `review-protocol.md` against the selected execution plan. Pass the verified comparison commit to the reviewer.
 - Ad-hoc review: same branch-wide scope, without task-artifact requirements unless explicitly requested.
 
 ## Review context

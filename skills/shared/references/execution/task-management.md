@@ -52,7 +52,7 @@ See `skills/shared/references/contract-ownership.md` for shared contract ownersh
 - Do not surface internal worker-handoff state to the user as a stopping point. A user-visible recap of completed items, passing verify commands, an already-started next sub-task, or a remaining-work list is an invalid handoff while unchecked sub-tasks remain.
 - Treat any user-visible one-shot message before final completion as potentially terminal or stall-inducing for the run.
 - Before any terminal handoff, re-open `tasks/tasks-plan-<plan-key>.md` and verify there are no remaining `- [ ]` sub-task entries anywhere in the file. If any unchecked sub-task remains, continue execution rather than handing off.
-- After all task boxes are checked, keep the same no-handoff rule through closeout. Passing focused validation, successful report/artifact runs, archived planning files, or a clean implementation summary do not permit a terminal message while final full-branch review, review fixes, commits, final status/baseline checks, PR creation, or the documented no-PR existing-branch handoff remain undone.
+- After all task boxes are checked, keep the same no-handoff rule through closeout. Passing focused validation, successful report/artifact runs, archived planning files, or a clean implementation summary do not permit a terminal message while final full-branch review, review fixes, commits, or final status/baseline checks remain undone.
 
 ## One-shot speed defaults
 
@@ -190,7 +190,7 @@ Rules:
 
 1. Create `tasks/archive/<yyyy-mm-dd>-<plan-key>/` if missing, using the local current date in ISO format (`YYYY-MM-DD`).
 2. Move all three required files after final completion is confirmed.
-3. Perform cleanup before opening the final task-based PR, except when `--check-harness-drift` is active; in that case, run final review, generate the drift report while artifacts are still available, then perform cleanup before the final handoff or PR.
+3. Perform cleanup before handoff, except when `--check-harness-drift` is active; in that case, run final review, generate the drift report while artifacts are still available, then perform cleanup before the final handoff or PR.
 
 ## AI Instructions
 
@@ -204,12 +204,12 @@ Rules:
 8. In standard mode, pause after each sub-task for approval.
 9. In one-shot mode, continue automatically after main-agent integration, focused verification, and commit completion for each sub-task.
 10. In one-shot mode, do not run per-sub-task review chains. Spawn one fresh review subagent for the final `full-branch` review after all sub-tasks complete.
-11. When all tasks complete, archive artifacts under `tasks/archive/<yyyy-mm-dd>-<plan-key>/` before final PR handoff.
+11. When all tasks complete, archive artifacts under `tasks/archive/<yyyy-mm-dd>-<plan-key>/` before final handoff.
 12. In one-shot mode, do not pause or summarize as complete merely because the next remaining work starts under a new parent task number like `2.0` or `3.0`.
 13. If `--preserve-review-artifacts` is present, keep `tasks/tmp/` plan and review files created during execution and list them in the final handoff.
 14. Before producing a terminal handoff in one-shot mode, re-open the task file and verify there are no remaining unchecked sub-tasks.
 15. In one-shot mode, the only valid terminal outcomes are:
-    - all remaining unchecked sub-tasks completed, reviewed, finalized, and then handed off after PR creation, or after the documented `$plan-and-execute` existing non-base branch no-PR exception path
+    - all remaining unchecked sub-tasks completed, reviewed, finalized, and then handed off with local commits
     - execution blocked by an unresolved issue that is explicitly described, with the exact next required user action
 16. Before any user-visible one-shot completion message, run a liveness check against `tasks/tasks-plan-<plan-key>.md`: if any `- [ ]` entry remains, do not hand off and do not summarize as a stopping point.
 17. Do not emit a one-shot progress update between sub-tasks. Keep executing silently unless a real blocker requires a user-visible interruption.
@@ -217,6 +217,6 @@ Rules:
 19. Assume any user-visible one-shot message before Step 9 finalization may end or stall the run, so intermediate status reporting is forbidden.
 20. Before final handoff, run the relevant repo-defined validation commands for the touched surface when they exist, such as lint, format-check, typecheck, test, and build. In one-shot mode, this final validation is where deferred broad checks should happen. If the current plan added that tooling, use the newly introduced commands and mention any commands that remain intentionally absent.
 21. After final validation, continue directly into the final full-branch review and remediation. A message that says the implementation is complete but review, commit, or finalization remains is an invalid one-shot handoff unless it names an external blocker.
-22. Treat branch publication and PR creation as explicit finalization work, not implied behavior. If the environment supports native PR actions, use them; otherwise push with git and open the PR with a concrete provider CLI.
+22. Finalize locally. Rebase, push or create a PR only when explicitly authorized.
 23. Run the hard finalization gate from `skills/shared/references/execution/finalization-gate.md` before terminal handoff. If it fails, complete the missing work or report the exact blocker instead of sending a completion message.
 24. For substantial one-shot runs, and for any run with `--check-harness-drift`, include the compact harness drift check from `skills/shared/references/harness-drift.md` inline in the final handoff under a visible `Harness Drift Check` heading with a one-line verdict. When `--check-harness-drift` is active, keep planning artifacts, sub-task contracts, review logs, and relevant temp files available until the drift report is generated, then run normal cleanup unless preservation was requested. Do not create a separate artifact unless the user asked for preserved review artifacts, and do not replace the inline final summary with an archived report path.

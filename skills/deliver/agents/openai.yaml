@@ -1,4 +1,4 @@
 interface:
   display_name: "Deliver"
   short_description: "Plan and finish work with optional cleanup at completion"
-  default_prompt: "Use $deliver to make one readable plan, run --deep-research and --pro-analysis when requested, use --neon-analysis or --carbon-analysis for the requested plan review, wait for my approval unless I use --fast, then implement, validate, review, archive, commit, and finalize the approved work. With --no-artifacts, create and use planning and review documents normally, then delete the run's workflow files after successful completion instead of archiving."
+  default_prompt: "Use $deliver to make one plan. Run only the gates I explicitly request (--deep-research, --pro-analysis, --neon-analysis, --carbon-analysis). Refine and wait for approval. --fast skips only the initial pause. Implement, validate, commit locally and review against my requested comparison, the repo base or the remote default, in that order. Archive and finalize. With --no-artifacts, delete workflow files after success instead of archiving."

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -33,6 +34,13 @@ DIRECT_FULL_FLAGS = RISK_FLAGS - {
 
 class RecordError(ValueError):
     pass
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise RecordError("duplicate review field")
+    return result
 
 
 def require_exact_keys(value: dict[str, Any], expected: set[str], label: str) -> None:
@@ -231,6 +239,88 @@ def validate_record(
     return required_by_id
 
 
+MARKER = "<!-- deliver-rereview "
+
+
+def checkpoint(phase: str, actions: list, rounds: list, ordinary: str | None) -> str:
+    content = json.dumps([phase, actions, rounds, ordinary], sort_keys=True)
+    digest = hashlib.sha256(content.encode()).hexdigest()
+    metadata = [phase, len(actions), len(rounds), ordinary, digest]
+    return MARKER + json.dumps(metadata) + " -->"
+
+
+def validate_history(
+    record_path: Path, phase: str | None = None, ordinary: str | None = None
+) -> dict[str, str]:
+    """Replay the log, appending a requested transition only after it validates."""
+    if not record_path.name.endswith(".rereview.json"):
+        raise RecordError("expected a .rereview.json record beside the final-review log")
+    log = record_path.with_suffix("").with_suffix(".md")
+    record = json.loads(record_path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    if not isinstance(record, dict) or not isinstance(record.get("rounds"), list):
+        raise RecordError("record must contain a rounds array")
+    # Validate the envelope and unique finding IDs across batches.
+    required = validate_record({**record, "rounds": []}, "plan")
+    actions, rounds = record["actions"], record["rounds"]
+    lines = [
+        line.strip() for line in log.read_text(encoding="utf-8").splitlines()
+        if "<!-- deliver-rereview" in line
+    ]
+    pending = None
+    if phase is not None:
+        current = checkpoint(phase, actions, rounds, ordinary)
+        if not lines or lines[-1] != current:
+            pending = current
+            lines.append(current)
+
+    completed = reviewed = planned = 0
+    seen_rounds = set()
+    for line in lines:
+        fields = json.loads(line.removeprefix(MARKER).removesuffix(" -->"))
+        if not isinstance(fields, list) or len(fields) != 5:
+            raise RecordError("invalid rereview checkpoint")
+        stage, end, count, exception, _ = fields
+        if (
+            type(end) is not int or type(count) is not int
+            or (exception is not None and not isinstance(exception, str))
+            or line != checkpoint(stage, actions[:end], rounds[:count], exception)
+        ):
+            raise RecordError("rereview checkpoint mismatch: restore prior actions and rounds")
+        batch = {
+            "schema_version": 3,
+            "actions": actions[completed:end],
+            "rounds": rounds[reviewed:count],
+        }
+        if stage == "plan":
+            if planned != completed or count != reviewed:
+                raise RecordError("complete the pending rereview before planning another")
+            validate_record(batch, "plan", exception)
+            planned = end
+        elif stage == "complete" and end == planned:
+            validate_record(batch, "complete", exception)
+            for review in batch["rounds"]:
+                if review["round_id"] in seen_rounds:
+                    raise RecordError(f"duplicate round_id: {review['round_id']}")
+                seen_rounds.add(review["round_id"])
+            completed, reviewed = end, count
+        else:
+            raise RecordError("missing matching plan checkpoint for these repairs")
+
+    if planned != len(actions) or reviewed != len(rounds) or (
+        phase != "plan" and completed != planned
+    ):
+        raise RecordError("missing rereview checkpoints for actions or rounds")
+    if pending:
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(f"\n{pending}\n")
+    return required
+
+
+def validate_completed_history(record_path: Path) -> dict[str, str]:
+    """Verify all repair evidence without writing or accepting pending batches."""
+    return validate_history(record_path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("record", type=Path)
@@ -239,13 +329,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        record = json.loads(args.record.read_text(encoding="utf-8"))
-        required = validate_record(
-            record,
-            args.phase,
-            ordinary_post_repair_full_round=args.ordinary_post_repair_full_round,
+        required = validate_history(
+            args.record, args.phase, args.ordinary_post_repair_full_round
         )
-    except (OSError, json.JSONDecodeError, RecordError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"deliver rereview scope validation failed: {exc}", file=sys.stderr)
         return 2
 

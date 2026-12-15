@@ -19,15 +19,24 @@ jobs:
         run: python3 scripts/validate-skill-contracts.py
       - name: Check local delegate jobs
         run: python3 -B -m unittest discover -s skills/delegate-to/tests -v
+      - name: Check Deliver workflows
+        run: python3 -B -m unittest discover -s skills/deliver/tests -v
       - name: Validate Codex installer idempotence
         run: |
           export HOME="$RUNNER_TEMP/home"
           ./scripts/install-codex-plugin.sh
           cp "$HOME/.agents/plugins/marketplace.json" "$RUNNER_TEMP/first.json"
           ln -s "$PWD" "$RUNNER_TEMP/codex-checkout-alias"
-          ln -s "$RUNNER_TEMP/codex-checkout-alias/skills/create-architecture" "$HOME/.codex/skills/create-architecture"
+          for name in create-architecture plan-to-goal; do
+            ln -s "$RUNNER_TEMP/codex-checkout-alias/skills/$name" "$HOME/.codex/skills/$name"
+          done
           ./scripts/install-codex-plugin.sh
-          test ! -L "$HOME/.codex/skills/create-architecture"
+          for name in create-architecture plan-to-goal; do
+            test ! -L "$HOME/.codex/skills/$name"
+          done
+          ln -s "$RUNNER_TEMP/foreign/skills/plan-to-goal" "$HOME/.codex/skills/plan-to-goal"
+          ./scripts/install-codex-plugin.sh
+          test "$(readlink "$HOME/.codex/skills/plan-to-goal")" = "$RUNNER_TEMP/foreign/skills/plan-to-goal"
           diff -u "$RUNNER_TEMP/first.json" "$HOME/.agents/plugins/marketplace.json"
       - name: Validate Claude retired skill cleanup
         run: |
@@ -35,17 +44,23 @@ jobs:
           mkdir -p "$CLAUDE_SKILLS_DIR" "$RUNNER_TEMP/foreign-claude-skill"
           ln -s "$PWD" "$RUNNER_TEMP/claude-checkout-alias"
           ln -s "$PWD/skills/create-architecture" "$CLAUDE_SKILLS_DIR/create-architecture"
-          ln -s "$RUNNER_TEMP/claude-checkout-alias/skills/bootstrap-repo-rules" "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
+          for name in bootstrap-repo-rules plan-to-goal; do
+            ln -s "$RUNNER_TEMP/claude-checkout-alias/skills/$name" "$CLAUDE_SKILLS_DIR/$name"
+          done
           ln -s "$PWD/skills/other-missing-skill" "$CLAUDE_SKILLS_DIR/other-missing-skill"
           ./scripts/install-claude-skills.sh
           test ! -L "$CLAUDE_SKILLS_DIR/create-architecture"
-          test ! -L "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
           mkdir "$CLAUDE_SKILLS_DIR/create-architecture"
-          ln -s "$RUNNER_TEMP/foreign-claude-skill" "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules"
+          for name in bootstrap-repo-rules plan-to-goal; do
+            test ! -L "$CLAUDE_SKILLS_DIR/$name"
+            ln -s "$RUNNER_TEMP/foreign-claude-skill" "$CLAUDE_SKILLS_DIR/$name"
+          done
           ./scripts/install-claude-skills.sh
           test -d "$CLAUDE_SKILLS_DIR/create-architecture"
           test ! -L "$CLAUDE_SKILLS_DIR/create-architecture"
-          test "$(readlink "$CLAUDE_SKILLS_DIR/bootstrap-repo-rules")" = "$RUNNER_TEMP/foreign-claude-skill"
+          for name in bootstrap-repo-rules plan-to-goal; do
+            test "$(readlink "$CLAUDE_SKILLS_DIR/$name")" = "$RUNNER_TEMP/foreign-claude-skill"
+          done
           test "$(readlink "$CLAUDE_SKILLS_DIR/other-missing-skill")" = "$PWD/skills/other-missing-skill"
       - name: Validate setup team mode idempotence
         run: |

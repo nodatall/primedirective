@@ -13,10 +13,6 @@ Invoke explicitly with `$cleanup-merged-branches`.
 
 The current user request may optionally name a specific branch. Without one, inspect safe merged candidates using the workflow rules below.
 
-## Required references
-
-Before running, read only `## Step 10: Post-Merge Branch Cleanup` in `skills/shared/references/review/review-protocol.md`. That section owns the cleanup safety rules.
-
 ## Workflow
 
 1. Establish the base branch and refresh remote state.
@@ -32,13 +28,13 @@ Before running, read only `## Step 10: Post-Merge Branch Cleanup` in `skills/sha
      - if the current branch is a non-base feature branch, inspect it first
      - if the current branch is already the base branch, inspect all local branches whose tips are already merged into the resolved remote base branch
 3. For each candidate, enforce hard safety gates before deleting anything.
-   - Never delete the base branch.
+   - Never delete `main` or the resolved base branch.
    - Never delete a branch that does not exist locally or on `origin`.
-   - Never delete a branch whose tip is not reachable from the resolved remote base branch.
+   - Verify local and remote tips separately. Never delete a tip that is not reachable from the resolved remote base branch.
    - Never delete a branch tied to an open PR when GitHub CLI can verify that state.
    - If GitHub CLI is unavailable or cannot verify PR state, skip remote deletion rather than guessing.
 4. Delete safely.
-   - If the candidate is currently checked out, switch to the base branch before local deletion.
+   - If the candidate is currently checked out here, switch to the safe base first. Skip branches still checked out in any worktree.
    - Delete the local merged branch with `git branch -d <branch>`.
    - If the remote branch still exists and passes safety checks, delete it with `git push origin --delete <branch>`.
 5. Report compactly.

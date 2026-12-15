@@ -27,7 +27,7 @@ The installer detects the host. For Codex, it registers the local plugin and sym
 
 Use the table to pick the skill. Deep research is a mode inside `$deliver` and `$first-principles-mode`; it is not a separate public skill.
 
-The skills are composable. `$deliver` is the main orchestration workflow, and several other skills or references are smaller pieces it can use: `$plan-to-goal` when the work is really a long-running goal, `$review-plan` when the user asks for an adversarial plan review before implementation, deep research and Pro analysis as optional planning passes, and shared review/finalization contracts during closeout. Other skills, such as `$review-chain`, `$repo-sweep`, and the optimizer skills, can stand alone but use the same style of focused review, evidence, and stop conditions.
+The skills are composable. `$deliver` is the main orchestration workflow, and several other skills or references are smaller pieces it can use: `$review-plan` when the user asks for an adversarial plan review before implementation, deep research and Pro analysis as optional planning passes, and shared review/finalization contracts during closeout. Other skills, such as `$review-chain`, `$repo-sweep`, and the optimizer skills, can stand alone but use the same style of focused review, evidence, and stop conditions.
 
 | Skill | What it does |
 | --- | --- |
@@ -38,7 +38,6 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `plain-language` | Use `$plain-language` when you want a shorter, clearer, plainer answer or rewrite. |
 | `zoomout` | Use `$zoomout` to catch up on a long thread or task in plain language. It uses the plan when available and makes an HTML walkthrough only when the decisions are hard to follow. |
 | `unslop-ui` | Use `$unslop-ui` to audit or polish an existing interface, from typography and layout to confusing interactions. Adapted from [Unslop](skills/unslop-ui/SKILL.md#attribution). |
-| `plan-to-goal` | Use `$plan-to-goal [plan-key=<plan-key>]` when a rough goal prompt, thread plan, readable execution plan, or PRD/TDD/tasks-plan set should become a reviewable goal-plan doc with an embedded copy-pasteable `/goal` start prompt. |
 | `first-principles-mode` | Use `$first-principles-mode` when the main need is deep read-only analysis, not edits. It uses a default adversarial council with independent lanes and rebuttal rounds, checks load-bearing claims, and supports `--deep-research` and `--pro-analysis`. |
 | `deep-research-prompt` | Use `$deep-research-prompt` when you want a paste-ready ChatGPT.com Deep Research prompt from the current thread before local planning or execution. It asks for a load-bearing falsification pass and says to revise the conclusion when the evidence breaks. |
 | `repo-sweep` | Use `$repo-sweep` when you want a broad repository audit and production-readiness pass; use `/goal $repo-sweep` when you want the repair/resweep loop. Supports `--pro-analysis`, `--swarm`, `--dep-scan`, and `--preserve-review-artifacts`; `--swarm` includes nitpick depth. |
@@ -50,7 +49,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `review-chain` | Use `$review-chain` when you want a branch or task reviewed without a repo-wide sweep. Supports `--preserve-review-artifacts` and an optional task ID in the request for task-scoped review. |
 | `merge-review` | Use `$merge-review` inside `/goal $merge-review` when the current branch should be made merge-ready through a review/fix/validate/rereview loop. |
 | `review-plan` | Use `$review-plan [plan-key=<plan-key>]` when an active `$deliver` execution plan should get an adversarial first-principles council pass before implementation. Supports `plan-key=<plan-key>` and `--approval-gate`. |
-| `plan-refine` | Use `$plan-refine [plan-key=<plan-key>]` only for legacy PRD/TDD/tasks-plan artifacts that need pressure testing before being converted into `$deliver` or a goal. Supports `plan-key=<plan-key>`, `--max-rounds=<n>`, and `--preserve-refine-artifacts`; max rounds default to 8 and are capped at 8. |
+| `plan-refine` | Use `$plan-refine [plan-key=<plan-key>]` only for legacy PRD/TDD/tasks-plan artifacts that need pressure testing before conversion into a `$deliver` execution plan. Supports `plan-key=<plan-key>`, `--max-rounds=<n>`, and `--preserve-refine-artifacts`; max rounds default to 8 and are capped at 8. |
 | `skill-review` | Use `$skill-review [skill=<skill-name>]` before merging Prime Directive skill changes when you want evidence that the candidate skill contract works better in practice. Supports `skill=<skill-name>`, `scenario=<path-or-name>`, `baseline=<git-ref>`, `candidate=<git-ref-or-worktree>`, and `--preserve-review-artifacts`. |
 | `cleanup-merged-branches` | Use `$cleanup-merged-branches` when you want safe local and remote cleanup of merged branches. You can include a branch name to inspect only that branch. |
 
@@ -78,30 +77,30 @@ Modifiers:
 - `--pro-analysis`: run ChatGPT Pro browser escalation after the readable execution plan exists, synthesize findings into the plan, then refine and ask the user to review the Markdown file only after the Pro synthesis gate succeeds.
 - `--neon-analysis` and `--carbon-analysis` request one high-reasoning plan review per named model. Deliver verifies and applies adopted findings before refinement and plan approval.
 - `--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.
-- `--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately; validation, final review, archive, commit, and finalization still run.
+- `--fast`: skip only the initial plan-review pause. Requested reviews, open decisions and all completion checks still apply.
 - `--no-artifacts`: create and use planning and review documents normally, keep them while work is in progress, then delete the run's workflow files after successful completion instead of archiving. Keep generated workflow files out of commits. Combine with `--fast` to also skip the initial plan-review pause.
 
 `$deliver` is the main packaged workflow for planning, implementation, and review.
 
-It is also a composition point. It does not try to keep every behavior in one giant prompt. It calls or loads smaller skill contracts and references at the moment they are needed: `$plan-to-goal` for goal-shaped work, `$review-plan` for requested pre-implementation plan critique, deep research for web-backed evidence, Pro analysis for high-reasoning plan pressure, worker packets for implementation subagents, review protocol for final review, and the finalization gate before handoff.
+It is also a composition point. It does not try to keep every behavior in one giant prompt. It calls or loads smaller skill contracts and references at the moment they are needed: `$review-plan` for requested pre-implementation plan critique, deep research for web-backed evidence, Pro analysis for high-reasoning plan pressure, worker packets for implementation subagents, review protocol for final review, and the finalization gate before handoff.
 
 The normal flow starts with freeform conversation. You talk with the agent until the work is clear enough, then say `deliver`. The skill takes the whole conversation and turns it into one readable execution plan refined right away. The plan is simple, plain-language, saved on disk, and built around checkboxes so the work can be reviewed, resumed, and finished deliberately.
 
 For work where the repository should end with only the requested deliverables, use `$deliver --no-artifacts` or `$deliver --fast --no-artifacts`. Plans and review documents exist on disk throughout planning, implementation, and final review. They remain available across pauses and blockers, then are deleted once the whole delivery succeeds. Existing user files and requested product documentation are preserved.
 
-When the work needs an adaptive loop instead of a normal execution plan, `$deliver` can route to a goal-plan prompt for adaptive evidence loops.
+When each result determines the next change, the same checklist records the target, starting measurement when useful, decisive check, and when to stop.
 
-The plan can include extra review before the user sees it. It runs web-backed deep research when requested. With `--pro-analysis`, a Codex user can have the workflow use the ChatGPT web UI to ask a high-reasoning model to review the plan. Research and Pro feedback are automatically integrated back into the plan.
+Research and external reviews are opt-in. Before submitting to Pro, Neon or Carbon, Deliver records the attempt and input revisions. After interruption it recovers the original session or job. Uncertain delivery or materially stale inputs require explicit approval to resubmit or waive that review.
 
-After that, the agent runs a self-improvement loop over the plan: ask what can be improved, make the change, and repeat until there are no material improvements left. It asks the user to review the Markdown plan file unless `--fast` is present. The user can then go back and forth with the agent until the plan looks right. For frontend-facing plans, it creates a simple linked HTML mockup before approval so the user can see the expected visual direction.
+Deliver refines the plan and repeats review after material changes. Cosmetic edits alone need no extra round. Frontend plans include a linked HTML mockup. Unless `--fast` is present, Deliver asks the user to review the Markdown plan before implementation.
 
-Once the user says `implement`, the orchestrator works through the checklist. It packages one small task and the needed context for a subagent, waits for that task to finish, pulls the work back in, validates it, commits useful progress, updates the plan, and moves to the next checkbox. Implementation is sequential by default because broad parallel execution gets messy; the orchestrator may only run work in parallel when it is clearly safe.
+A reply answers the pending question. Approving proposed plan edits allows those edits and a fresh review. A clean plan review still needs separate implementation approval. On resume, Deliver checks the reviewed plan and linked notes, keeps the requested gates and cleanup mode, and seeks fresh approval for material changes.
 
-For each subagent, Deliver chooses the model and reasoning effort from the current runtime's available options based on task difficulty and role. Mechanical work can use a fast economical model; ordinary implementation uses a suitable coding model; ambiguous work and substantive reviews use strong reasoning. Capability classes let new models take these roles without a fixed model list. User model and budget constraints still apply, the parent model stays unchanged, and implementation workers remain sequential. The selection and reason go in the worker's brief.
+After authorization, the parent can handle an obvious low-risk mechanical edit directly when one precise check proves it. Everything else goes to one implementation worker at a time. Only read-only discovery or review can run in parallel. The parent verifies each result, commits useful progress and updates the plan. Even a typo gets refinement, requested reviews and final review by an independent reviewer. Hosts without delegation must disclose local execution and self-review, and stop if a requested review requires an independent agent.
 
-When every checkbox is done, `$deliver` runs final review. That review is also handled through focused subagents: each reviewer gets a targeted review job, reports back, and the orchestrator records the findings. The workflow fixes what should be fixed, validates again, commits the review work, archives the plan artifacts, and performs the finalization checks before handoff.
+Deliver chooses each agent’s model and reasoning effort from the available options according to difficulty, role and user constraints. It records the choice and reason in the brief and keeps the parent model unchanged.
 
-Use bare `$deliver`, `refine`, or `plan`: keep the active checklist in `tasks/execution-plan-<plan-key>.md`, refine it, and ask the user to review the Markdown file before approving implementation unless `--fast` is present.
+Final review covers the whole branch and working changes. Deliver and `$review-chain` use the requested comparison, then the configured repository base, then the remote default. An unresolved target blocks full review. Deliver verifies repairs, archives the plan or completes requested cleanup, and finalizes with local commits. Rebase, push and PR actions require explicit authorization. Request `$ship-branch` separately to merge and clean up.
 
 ### `$clarifier`
 
@@ -110,15 +109,6 @@ Coaches rough drafts, stuck thoughts, posts, essays, messages, and explanations.
 ### `$plain-language`
 
 Produces a shorter, clearer, more direct explanation or rewrite.
-
-### `$plan-to-goal`
-
-Request context:
-
-- `plan-key=<plan-key>`: build the goal plan from an existing PRD/TDD/tasks-plan set.
-- Source material in the thread: build the goal plan from the current conversation, rough goal prompt, diagnosis, recommendation text, or pasted plan.
-
-Converts messy source material, rough goal prompts, readable execution plans, or PRD/TDD/tasks-plan artifacts into `tasks/goal-plan-<plan-key>.md`, with an embedded copy-pasteable `/goal` start prompt that references that file. Before writing the file, it optimizes rough prose into a first-screen `Goal`, `Done When`, `Not Done Yet If`, and `Start Prompt` block, then fills in the plain-language summary, starting evidence, target/baseline, work loop, primary verifier, supporting checks, measurable acceptance criteria, anti-cheat criteria, explicit stop conditions, boundaries, and resume state. The goal plan includes target/baseline guidance when metrics exist, finish-line-first review guidance, state-recording guidance for long runs, and no-early-stop guidance.
 
 ### `$first-principles-mode`
 
@@ -226,9 +216,7 @@ Request context:
 
 - `plan-key=<plan-key>`: select the execution plan when more than one active `$deliver` plan exists.
 
-Runs an adversarial first-principles council loop over one active `$deliver` execution plan. It is planning-only: it may edit `tasks/execution-plan-<plan-key>.md`, but it must not edit implementation code or start implementation. Use it after `$deliver` writes the plan and before saying `implement the doc`.
-
-Use `$review-plan` when an active `$deliver` execution plan should get an adversarial first-principles council pass before implementation.
+Reviews the active Deliver plan before implementation. By default the council can recommend safe fixes that the parent applies only to the plan and its task-specific linked notes. With `--approval-gate`, approval covers the selected edits and fresh review only. A clean result records readiness and leaves implementation to a separate Deliver decision.
 
 ### `$skill-review`
 

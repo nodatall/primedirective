@@ -141,8 +141,8 @@ Before the first external search:
    - inference or judgment calls made for this specific plan
 15. If live web research is unavailable at runtime, stop immediately and tell the user that `--deep-research` cannot proceed without web access.
 16. Do not create a local-only exception for narrowly scoped or repo-heavy tasks. If the user wants a faster repo-only pass, they should use planning without `--deep-research`.
-17. Budget a real deep pass, typically around 20-30 minutes for non-trivial plans. Do not compress it into a fast citation pass. If the plan is too narrow to justify that level of operator discovery, say so before starting the web-backed memo and recommend normal planning instead of pretending `--deep-research` was used.
-18. Once a `--deep-research` memo has been started, an unmet duration or evidence bar is an in-progress state, not a valid final handoff. Continue researching, reconciling, and updating artifacts until the completion gate passes. Stop only for a real blocker such as unavailable web access, unsafe context exposure, a required user decision, or an explicit user instruction to drop `--deep-research`.
+17. If the plan is too narrow to justify the minimum evidence bar, say so before starting the memo and recommend normal planning.
+18. Once the memo is started, keep researching, reconciling findings and updating artifacts until the completion checks pass. Stop early only for a real blocker such as unavailable web access, unsafe context exposure, a required user decision, or an explicit user instruction to drop `--deep-research`.
 19. End the research pass by triaging the working memo:
    - run the Final Load-Bearing Falsification Pass before closing the memo
    - choose the highest-value findings to adopt
@@ -310,8 +310,6 @@ The working memo must end with a Deep Research Completion Stamp containing:
 - `research_started_at`
 - `research_completed_at`
 - `elapsed_minutes`
-- `duration_expectation_met`
-- `under_20_minutes_explanation`
 - `external_primary_sources_count`
 - `operator_practice_sources_count`
 - `source_family_count`
@@ -328,9 +326,9 @@ The working memo must end with a Deep Research Completion Stamp containing:
 - `task_plan_inputs_created`
 - `evidence_bar_met`
 
-Record `research_started_at` and `research_completed_at` as ISO-like timestamps with timezone when known. Record `elapsed_minutes` as a numeric wall-clock duration from the start of the web-backed research pass through completion-stamp triage. Set `duration_expectation_met: yes` only when a non-trivial plan received the real deep pass required above, typically at least 20 minutes. If `elapsed_minutes` is below 20, treat the memo as in progress and continue the research pass until the expectation is met, unless the user explicitly drops `--deep-research` or a real blocker prevents continuation. Use `under_20_minutes_explanation` only for a blocked or explicitly downgraded run; do not use it as a normal terminal handoff after a shallow pass.
+Record `research_started_at` and `research_completed_at` as ISO-like timestamps with timezone when known. Record `elapsed_minutes` as the numeric wall-clock duration from the start of web research through final triage. Timing is metadata only. Finish as soon as the evidence and decision requirements are met.
 
-Set `evidence_bar_met: yes` only when the minimum evidence bar, Evidence Ledger, Draft-Linked Research Agenda, Finding-to-Artifact Delta, Load-Bearing Falsification Pass, applicable artifact revisions, and duration expectation are complete. `evidence_bar_met: no` is a planning stop for downstream work only: do not generate `tasks-plan`, do not treat PRD/TDD as final, do not run `$deliver --pro-analysis`, and do not refine or execute the `$deliver` plan. It is not, by itself, a reason to hand control back to the user. Keep completing or repairing the research pass unless a real blocker prevents progress or the user explicitly drops `--deep-research`.
+Set `evidence_bar_met: yes` only when the minimum evidence bar, Evidence Ledger, Draft-Linked Research Agenda, Finding-to-Artifact Delta, Load-Bearing Falsification Pass and applicable artifact revisions are complete. While `evidence_bar_met: no`, keep repairing the memo. Do not generate `tasks-plan`, finalize PRD/TDD or advance to the next `$deliver` gate.
 
 Before setting `evidence_bar_met: yes`, print a short `Deep Research Summary` in the visible thread/log: adopted findings, rejected/deferred ideas, blockers, and artifact changes.
 
@@ -347,7 +345,7 @@ The temporary research memo must contain:
 - Draft-Linked Research Agenda with plan-changing draft links for each question
 - Finding-to-Artifact Delta with the required finding, disposition, support, source, artifact-change, and task-input fields
 - Load-Bearing Falsification Pass with claim IDs, counterevidence or evidence gaps, targeted follow-up research when needed, outcomes, and conclusion/artifact changes
-- Deep Research Completion Stamp with timestamps, elapsed duration, counts, duration expectation status, under-20-minute explanation when applicable, and `evidence_bar_met`
+- Deep Research Completion Stamp with timestamps, elapsed duration, counts, artifact changes and `evidence_bar_met`
 - external primary sources reviewed, with direct links and one-line notes on what each source answered
 - source freshness notes for each substantive external source
 - source-family count and source authority notes
@@ -411,7 +409,6 @@ Before continuing to tasks-plan generation or `$deliver` Pro/refinement:
 3. Any new risks or sequencing requirements are reflected in revised PRD/TDD or the `$deliver` execution plan where appropriate and are ready to be carried into tasks-plan or refinement.
 4. The research did not silently widen scope into broad product discovery.
 5. The working memo meets the minimum evidence bar, including the external-source minimum and required web-status sections.
-6. The Deep Research Completion Stamp records `research_started_at`, `research_completed_at`, `elapsed_minutes`, and `duration_expectation_met: yes`.
+6. Each load-bearing claim records supporting sources, the strongest counterevidence or a reason for the gap, and an outcome. Complete targeted follow-up for thin, stale, conflicted or indirect evidence.
 7. The Deep Research Completion Stamp says `evidence_bar_met: yes`.
-8. Load-bearing claims were challenged with counterevidence or targeted follow-up research before conclusions were finalized.
-9. `tasks-plan` drafting has not started before the research memo was completed and PRD/TDD revisions were applied; `$deliver` Pro/refinement has not started before the research memo was completed and execution-plan and linked implementation-note revisions were applied as appropriate, with an explicit memo record when no plan change was needed.
+8. Finish the memo and apply PRD/TDD revisions before drafting `tasks-plan`. For `$deliver`, apply adopted findings to the execution plan or linked implementation notes before any further gate or refinement. Record when no plan change was needed.

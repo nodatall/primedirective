@@ -25,7 +25,7 @@ Goal: <one sentence>
 - [ ] <work item and its success check>
 
 Deliver implementation instruction:
-When asked to implement this doc, load the `$deliver` skill, use this file as the approved execution plan, scan every checkbox, and continue through final review, archive movement, commit, and finalization before the final handoff.
+Load `$deliver` and check pending decisions and required reviews. Once implementation is authorized for this revision, complete every checkbox, final review, local commits and finalization using the selected archive or cleanup mode.
 ```
 
 Keep the refined plan executable and easy to review:
