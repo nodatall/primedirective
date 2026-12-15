@@ -1,5 +1,6 @@
-"""Run the credential-owning relay and workspace client in one supervised session."""
+"""Supervise an OpenCode assignment or a direct plan review."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import sys
 import time
 
 from jobs import INCOMPLETE, command, read_json, write_json
+from plan_packet import build_packet
 from relay import RelayError, SurplusRelay
 from scope import GrantError, prepare
 from targets import resolve_target
@@ -72,8 +74,20 @@ def execute(directory, *, relay_type=SurplusRelay, worker_script=None):
     try:
         target = resolve_target(assignment["target"])
         workspace = prepare(directory, assignment)
+        plan_review = assignment.get("plan_review", False)
+        if plan_review:
+            packet = build_packet(assignment, workspace)
+            encoded = packet.encode()
+            progress.update(packet_bytes=len(encoded), packet_sha256=hashlib.sha256(encoded).hexdigest(),
+                            last_event="plan packet ready")
+            write_json(progress_file, progress)
         with relay_type(target, request_limit=assignment["request_limit"], deadline=assignment["deadline"],
-                        review=review) as relay:
+                        review=review, plan_review=plan_review) as relay:
+            if plan_review:
+                progress["answer"] = relay.review_plan(packet)
+                progress["last_event"] = "plan response received"
+                record_progress()
+                return INCOMPLETE if relay.incomplete else 0
             args = {"runtime": str(directory / "runtime"), "workspace": workspace,
                     "model": target.model, "brief": assignment["brief"], "writable": assignment["mode"] == "implement",
                     "relay_port": relay.port, "relay_token": relay.token, "review": review}

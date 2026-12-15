@@ -127,10 +127,64 @@ class Scope(unittest.TestCase):
             else:
                 self.assertIn("error", rejected)
 
+    def test_carbon_plan_packet_uses_only_requested_current_text(self):
+        (self.repo / "tracked").write_text("omit this\nfirst excerpt\nskip me\nlast excerpt\n")
+        (self.repo / "plan").write_text("latest proposal\n")
+        (self.repo / "notes").write_text("implementation notes")
+        args = dict(target="carbon", brief="review the draft", mode="review", plan_review=True,
+                    workspace=str(self.repo), base=self.base, working_copy=True, untracked=["plan", "notes"],
+                    excerpts=[{"path": "tracked", "start": n, "end": n} for n in (4, 2)])
+        job = self.owner.tool("start", **args)["job_id"]
+        result = self.terminal(job)
+        self.assertEqual(result["state"], "completed", result)
+        self.assertEqual((result["requests"], result["verified_responses"], result["tools"]), (1, 1, []))
+        self.assertEqual((result["answer"], result["buyer_cost_micro"]), ("fixture", 100))
+        body = json.loads((self.root / "plan-request.json").read_text())
+        self.assertEqual(body["model"], "gemini-4-carbon")
+        self.assertNotIn("tools", body)
+        packet = body["messages"][-1]["content"]
+        self.assertEqual(packet, "review the draft\n\n--- tracked:2-2 ---\nfirst excerpt\n\n"
+                                 "--- tracked:4-4 ---\nlast excerpt\n\n--- plan ---\nlatest proposal\n\n\n"
+                                 "--- notes ---\nimplementation notes")
+        self.assertEqual(result["packet_sha256"], hashlib.sha256(packet.encode()).hexdigest())
+        receipt = json.loads(Path(result["review_receipt"]).read_text())
+        self.assertEqual(receipt["tracked"]["lines"], [[2, 2], [4, 4]])
+        self.assertFalse((self.storage / job / "snapshot").exists())
+        self.assertNotIn("review the draft", (self.storage / job / "assignment.json").read_text())
+
+    def test_neon_inline_plan_returns_partial_review_without_retry(self):
+        (self.root / "cut-off-review").touch()
+        job = self.owner.tool("start", target="neon", mode="review", plan_review=True,
+                              brief="Inline plan")["job_id"]
+        result = self.terminal(job)
+        self.assertEqual((result["state"], result["requests"], result["answer"]), ("incomplete", 1, "fixture"))
+        self.assertEqual(result["buyer_cost_micro"], 100)
+        self.assertEqual(result["packet_bytes"], len("Inline plan"))
+
+    def test_bad_plan_scope_stops_before_any_post(self):
+        (self.repo / "link").symlink_to(self.repo / "other")
+        (self.repo / "blob").write_bytes(b"\0binary")
+        args = dict(target="carbon", mode="review", plan_review=True, brief="draft",
+                    workspace=str(self.repo), base=self.base, paths=["tracked"])
+        span = {"path": "other", "start": 1, "end": 1}
+        for extra in ({"paths": ["."]}, {"compare": self.first}, {"mode": "implement"},
+                      {"plan_review": "false"}, {"excerpts": [span, span]},
+                      {"excerpts": [span | {"start": True}]}, {"excerpts": [span | {"path": "../x"}]},
+                      {"excerpts": [span | {"path": "tracked"}]}, {"plan_review": False, "excerpts": [span]},
+                      {"excerpts": [span | {"end": 2}]}, {"untracked": ["link"]}, {"untracked": ["blob"]}):
+            with self.subTest(extra=extra):
+                reply = self.owner.tool("start", **(args | extra))
+                if "job_id" in reply:
+                    result = self.terminal(reply["job_id"])
+                    self.assertEqual((result["state"], result["requests"]), ("failed", 0))
+                else:
+                    self.assertIn("error", reply)
+        self.assertFalse((self.root / "plan-request.json").exists())
+
     def test_cut_off_pr_review_reports_partial_result_cost_and_scope(self):
         (self.root / "cut-off-review").touch()
         (self.repo / "tracked").write_text("unrelated dirty work\n")
-        job = self.owner.tool("start", target="neon", brief="cut off review", mode="review",
+        job = self.owner.tool("start", target="carbon", brief="cut off review", mode="review",
                               workspace=str(self.repo), base=self.base, compare=self.first,
                               paths=["tracked"])["job_id"]
 

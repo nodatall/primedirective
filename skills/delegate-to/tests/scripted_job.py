@@ -45,6 +45,8 @@ class Model(relay.SurplusRelay):
         assert method == "POST" and path == relay.CHAT
         self.requests += 1
         payload = {"choices": [{"message": {"content": "fixture"}, "finish_reason": "stop"}]}
+        if self.plan_review:
+            (Path(os.environ["FIXTURE_CONTROL"]) / "plan-request.json").write_bytes(body)
         if self.review:
             self.billing_receipts.append({"request_id": f"fixture-{self.requests}"})
             payload["usage"] = {"buyer_cost_micro": 100}

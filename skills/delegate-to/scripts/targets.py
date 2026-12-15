@@ -9,7 +9,10 @@ class Target(NamedTuple):
     review_effort: str
 
 
-TARGETS = {"neon": Target(model="gemini-4-neon", provider_family="openrouter", review_effort="high")}
+TARGETS = {
+    "neon": Target(model="gemini-4-neon", provider_family="openrouter", review_effort="high"),
+    "carbon": Target(model="gemini-4-carbon", provider_family="openrouter", review_effort="high"),
+}
 
 
 def resolve_target(alias):

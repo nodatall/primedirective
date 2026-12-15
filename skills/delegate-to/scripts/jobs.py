@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 
+from plan_packet import excerpt_ranges
 from processes import JobProcesses
 from scope import authorize, lease
 from targets import resolve_target
@@ -37,7 +38,8 @@ def write_json(path, value):
 
 
 def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None, *, base=None, ref=None,
-                    paths=None, untracked=None, working_copy=False, compare=None, git=None):
+                    paths=None, untracked=None, working_copy=False, compare=None, git=None,
+                    plan_review=False, excerpts=None):
     resolve_target(target)
     if mode not in ("question", "review", "implement"):
         raise ValueError("mode must be question, review, or implement")
@@ -45,7 +47,11 @@ def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None, 
         raise ValueError("brief must contain 1 to 65536 bytes of assignment text")
     if mode == "question" and workspace is not None:
         raise ValueError("a question runs without a workspace")
-    if mode != "question":
+    if type(plan_review) is not bool or (plan_review and mode != "review"):
+        raise ValueError("plan_review requires review mode and a boolean")
+    if excerpts is not None and not (plan_review and workspace is not None):
+        raise ValueError("excerpts require a plan review with a workspace")
+    if mode != "question" and (workspace is not None or not plan_review):
         if not isinstance(workspace, str) or not Path(workspace).is_absolute():
             raise ValueError("review and implementation require an absolute assigned workspace")
         path = Path(workspace).resolve(strict=True)
@@ -58,6 +64,15 @@ def assignment_spec(target, mode, brief, workspace=None, duration_seconds=None, 
             raise ValueError("duration_seconds must be positive and finite")
     spec = {"target": target, "mode": mode, "brief": brief, "workspace": workspace,
             "duration_seconds": duration_seconds}
+    if plan_review:
+        if compare is not None or paths == ["."]:
+            raise ValueError("plan reviews require explicit files without a diff")
+        spec["plan_review"] = True
+        if excerpts is not None:
+            spec["excerpts"] = excerpt_ranges(excerpts)
+            if paths is not None and not isinstance(paths, list):
+                raise ValueError("paths must be a list of files")
+            paths = [*(paths or []), *spec["excerpts"]]
     return authorize(spec, base=base, ref=ref, paths_arg=paths, untracked=untracked,
                      working_copy=working_copy, compare=compare, git_grant=git)
 
@@ -91,7 +106,8 @@ class Jobs:
         if self.smoke:
             duration = min(duration, 300) if duration is not None else 300
         started = self.clock()
-        spec.update(request_limit=12 if self.smoke else None,
+        limit = 12 if self.smoke else None
+        spec.update(request_limit=1 if spec.get("plan_review") else limit,
                     deadline=None if duration is None else started + duration)
         job_id = secrets.token_hex(16)
         directory = self.root / job_id
@@ -173,6 +189,12 @@ class Jobs:
                 worker.stdin.close()
                 del self.owned[job_id]
         if result and state["state"] not in PENDING and state["mode"] == "review":
+            if "buyer_cost_micro" not in state and state.get("requests"):
+                costs = [row["buyer_cost_micro"] for row in state.get("billing_receipts", [])
+                         if "buyer_cost_micro" in row]
+                state["unpriced_requests"] = state["requests"] - len(costs)
+                if costs:
+                    state["known_cost_micro"] = sum(costs)
             receipt = directory / "review-inputs.json"
             if receipt.is_file():
                 state["review_receipt"] = str(receipt)
@@ -265,7 +287,7 @@ def supervise(directory, started, *, clock=time.monotonic, engine_script=None, g
                 (directory / "assignment.json").unlink(missing_ok=True)
             else:
                 fields = ("target", "mode", "workspace", "base", "ref", "identity", "git",
-                          "paths", "untracked", "compare", "working_copy")
+                          "paths", "untracked", "compare", "working_copy", "plan_review", "excerpts")
                 write_json(directory / "assignment.json", {k: assignment[k] for k in fields if k in assignment})
             (directory / "execution-started").unlink(missing_ok=True)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):

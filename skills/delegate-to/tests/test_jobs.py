@@ -141,6 +141,11 @@ class Lifecycle(unittest.TestCase):
         bridge = self.bridge(smoke=True)
         self.assertIn("tools", bridge.rpc("initialize", {"protocolVersion": "2025-03-26"})["capabilities"])
         tools = bridge.rpc("tools/list", {})["tools"]
+        fields = tools[0]["inputSchema"]["properties"]
+        self.assertIn("carbon", fields["target"]["enum"])
+        self.assertIn("neon", fields["target"]["enum"])
+        self.assertEqual(fields["plan_review"]["type"], "boolean")
+        self.assertEqual(fields["excerpts"]["type"], "array")
         self.assertEqual([tool["name"] for tool in tools], ["start", "status", "result", "cancel"])
         self.assertEqual({tool["name"] for tool in tools if tool.get("annotations", {}).get("readOnlyHint")},
                          {"status", "result"})
@@ -170,6 +175,20 @@ class Lifecycle(unittest.TestCase):
         finally:
             j.close()
         self.assertEqual(j.status(status["job_id"])["state"], "interrupted")
+
+    def test_failed_review_reports_subtotal_separately_from_unknown_total(self):
+        self.owner.rpc("ping", {})  # Wait for the bridge to create its private storage.
+        job = "a" * 32
+        path = self.root / "jobs" / job
+        path.mkdir()
+        (path / "lock").touch()
+        (path / "status.json").write_text(json.dumps({"state": "failed", "mode": "review"}))
+        charges = [{"buyer_cost_micro": n} for n in (13337, 28148, 19834, 48120, 42702, 50078, 18102)]
+        (path / "progress.json").write_text(json.dumps({"requests": 8, "billing_receipts": charges + [{}]}))
+        result = self.owner.tool("result", job_id=job)
+        self.assertNotIn("buyer_cost_micro", result)
+        self.assertEqual(result["known_cost_micro"], 220321)
+        self.assertEqual(result["unpriced_requests"], 1)
 
 
 if __name__ == "__main__":

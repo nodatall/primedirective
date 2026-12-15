@@ -126,9 +126,9 @@ def authorize(spec, *, base=None, ref=None, paths_arg=None, untracked=None, work
     mode = spec["mode"]
     if type(working_copy) is not bool:
         raise GrantError("working_copy must be boolean")
-    if mode == "question":
+    if mode == "question" or (spec.get("plan_review") and not spec["workspace"]):
         if any(v is not None for v in (base, ref, paths_arg, untracked, compare, git_grant)) or working_copy:
-            raise GrantError("questions take no Git or file grant")
+            raise GrantError("assignments without a workspace take no Git or file grant")
         return spec
     repo = Path(spec["workspace"])
     if any(ord(char) < 32 for char in str(repo)):
@@ -326,6 +326,8 @@ def snapshot(directory, spec):
                 content = version(entry)
             receipt[name] = ({"mode": content[0].decode(), "sha256": hashlib.sha256(content[1]).hexdigest()}
                              if content else None)
+            if content and name in spec.get("excerpts", {}):
+                receipt[name]["lines"] = spec["excerpts"][name]
             # Symlink text can occur in a diff, but never install a live link.
             if content and content[0] in (b"100644", b"100755"):
                 path = root / name
@@ -358,7 +360,7 @@ def isolated_git(repo):
 
 
 def prepare(directory, spec):
-    if spec["mode"] == "question":
+    if spec["mode"] == "question" or (spec.get("plan_review") and not spec["workspace"]):
         return None
     if spec["mode"] == "review":
         return snapshot(directory, spec)

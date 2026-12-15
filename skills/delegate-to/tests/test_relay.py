@@ -45,7 +45,9 @@ class Upstream:
     def connection(self, host, *, timeout):
         if host != relay.HOST:
             raise AssertionError(f"unexpected upstream host {host}")
-        conn = Mock(sock=None)
+        conn = Mock()
+        conn.sock.settimeout.side_effect = lambda seconds: setattr(self, "timeout", seconds)
+        self.timeout = timeout
 
         def request(method, path, body, headers):
             self.paths.append(path)
@@ -76,6 +78,93 @@ def request(job, body, *, token=None, path=relay.CHAT):
 
 
 class RelayTests(unittest.TestCase):
+    def test_slow_review_headers_and_caller_deadline(self):
+        # Simulate 150 seconds of model work without sleeping or contacting Surplus.
+        def respond(path, raw):
+            if path == relay.CHAT and upstream.timeout < 150:
+                raise TimeoutError("private upstream details")
+            return policy_response(path, ANSWER)
+
+        for limit in (None, 30):
+            upstream = Upstream(respond)
+            deadline = time.monotonic() + limit if limit else None
+            with self.subTest(limit=limit), patch.object(relay, "_load_key", return_value="synthetic"), \
+                    patch.object(relay.http.client, "HTTPSConnection", upstream.connection), \
+                    relay.SurplusRelay(resolve_target("carbon"), plan_review=True, deadline=deadline) as job:
+                if limit:
+                    with self.assertRaisesRegex(relay.RelayError, "timed out while waiting for response headers"):
+                        job.review_plan("review this skill")
+                    self.assertLessEqual(upstream.timeout, limit)
+                else:
+                    self.assertEqual(job.review_plan("review this skill"), "fixture answer")
+                self.assertEqual(upstream.paths.count(relay.CHAT), 1)
+
+    def test_failed_eighth_review_request_is_identifiable_and_never_replayed(self):
+        def respond(path, raw):
+            if path == relay.CHAT and job.requests == 8:
+                raise TimeoutError("private upstream details")
+            return policy_response(path, ANSWER)
+
+        upstream = Upstream(respond)
+        with patch.object(relay, "_load_key", return_value="synthetic"), \
+                patch.object(relay.http.client, "HTTPSConnection", upstream.connection), \
+                relay.SurplusRelay(resolve_target("carbon"), review=True) as job:
+            for _ in range(7):
+                job._exchange(b"{}")
+            before = time.time()
+            client = Mock(started=False)
+            job._forward(b"{}", client)
+            self.assertEqual(job.failure, "model request 8 timed out while waiting for response headers")
+            self.assertGreaterEqual(job.billing_receipts[-1]["started_at"], before)
+            self.assertNotIn("buyer_cost_micro", job.billing_receipts[-1])
+            job._forward(b"{}", client)
+            self.assertEqual(upstream.paths.count(relay.CHAT), 8)
+            self.assertEqual(len(job.receipts), 7)
+
+    def test_direct_plan_stream_preserves_text_billing_and_route_without_tools(self):
+        payload = stream({"delta": {"reasoning_content": "private", "content": "first"}},
+                         {"delta": {"content": "\n"}},
+                         {"delta": {"content": "second"}, "finish_reason": "stop"})
+        payload = payload.replace(b"data: [DONE]", b'data: {"usage":{"buyer_cost_micro":73}}\n\ndata: [DONE]')
+
+        def respond(path, raw):
+            if path == relay.CHAT:
+                body = json.loads(raw)
+                self.assertEqual(body["model"], "gemini-4-" + alias)
+                self.assertEqual(body["reasoning"], {"effort": "high"})
+                self.assertEqual(body["provider"], "openrouter")
+                self.assertEqual(body["min_privacy"], "seller_private")
+                self.assertEqual(body["stream_options"], {"include_usage": True})
+                self.assertNotIn("tools", body)
+                self.assertEqual(body["messages"][-1], {"role": "user", "content": "plan"})
+            return policy_response(path, payload, mime="text/event-stream")
+
+        for alias in ("carbon", "neon"):
+            upstream = Upstream(respond)
+            with self.subTest(alias=alias), patch.object(relay, "_load_key", return_value="synthetic"), \
+                    patch.object(relay.http.client, "HTTPSConnection", upstream.connection), \
+                    relay.SurplusRelay(resolve_target(alias), plan_review=True) as job:
+                self.assertFalse(hasattr(job, "port"))
+                self.assertEqual(job.review_plan("plan"), "first\nsecond")
+                self.assertEqual(job.billing_receipts, [{"buyer_cost_micro": 73}])
+                with self.assertRaisesRegex(relay.RelayError, "limit"):
+                    job.review_plan("second")
+                self.assertEqual(upstream.paths, ["/v1/buyer/providers", "/v1/buyer/preferences", relay.CHAT])
+
+    def test_direct_plan_no_retry_on_empty_result_or_route_denial(self):
+        for allowed in (True, False):
+            payload = stream({"delta": {"reasoning_content": "thinking"}, "finish_reason": "stop"})
+            payload = payload.replace(b"data: [DONE]", b'data: {"usage":{"buyer_cost_micro":4}}\n\ndata: [DONE]')
+            upstream = Upstream(lambda path, raw: policy_response(path, payload, mime="text/event-stream",
+                                                                   next_policy=iter([allowed])))
+            with patch.object(relay, "_load_key", return_value="synthetic"), \
+                    patch.object(relay.http.client, "HTTPSConnection", upstream.connection), \
+                    relay.SurplusRelay(resolve_target("carbon"), plan_review=True) as job:
+                with self.assertRaisesRegex(relay.RelayError, "no answer" if allowed else "privacy"):
+                    job.review_plan("draft")
+                self.assertEqual(upstream.paths.count(relay.CHAT), int(allowed))
+                self.assertEqual(job.billing_receipts, [{"buyer_cost_micro": 4}] if allowed else [])
+
     def test_controls_and_serving_evidence(self):
         body = {"model": "gemini-4-neon", "messages": [{"role": "user", "content": "fixture"}]}
         headers = PROTECTED_HEADERS | {"Content-Type": "text/event-stream"}

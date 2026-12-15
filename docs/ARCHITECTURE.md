@@ -9,7 +9,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 | `skills/<skill>/` | Owns a workflow's activation, behavior, and completion rules in `SKILL.md`. Skill-specific references and scripts live beside that entry point. |
 | `skills/shared/references/` | Owns reusable rules that named workflows load as needed. `contract-ownership.md` records the owner of each shared contract and its consumers. |
 | `.codex-plugin/plugin.json`, `.mcp.json`, and `hooks/` | The plugin manifest exposes `skills/` and the local `delegate_to` MCP server. `hooks/hooks.json` registers runtime events and dispatches them to the corresponding local hook script. |
-| `skills/delegate-to/scripts/` | The local MCP server starts, tracks, and cancels delegate jobs. The job runner owns assignment and progress state. The OpenCode sandbox owns workspace access. The host relay owns the saved Surplus credential, verifies the configured inference route, and sets review effort and records available charges. |
+| `skills/delegate-to/scripts/` | The local MCP server starts, tracks, and cancels delegate jobs. The job runner owns assignment and progress state. The OpenCode sandbox owns workspace access for agent jobs. For plan reviews the host builds a packet from selected snapshot files and line ranges, then sends it directly without launching an agent or a loopback server. The host relay owns the saved Surplus credential, verifies the configured inference route, and sets review effort and records available charges. |
 | `setup`, `scripts/install-codex-plugin.sh`, and `scripts/install-claude-skills.sh` | `setup` chooses the host. The Codex installer registers and refreshes the plugin. Both installers discover public skill directories through `SKILL.md` and link them for their host. |
 | `scripts/validate-skill-contracts.py` and `.github/workflows/validate.yml` | The Python command checks source metadata, references, and workflow contracts. CI runs it and exercises installer and setup behavior in isolated configurations. |
 
@@ -17,7 +17,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 
 - Skills load shared rules and explicitly named workflow entry points. Shared references supply policy without needing host installation or plugin hook state.
 - The manifest and installers expose the source skill tree. Public skill changes belong in that tree, with corresponding updates to the workflows and documentation that reference them.
-- Neon and Pro Analysis share the context selection rules for external plan review. Deliver’s Neon gate submits the selected files through the same delegate bridge as code review.
+- Carbon, Neon and Pro Analysis share the context selection rules for external plan review. Deliver uses the same single-request plan review as Delegate To for Carbon and Neon. Code reviews retain the OpenCode tool loop.
 - Runtime hooks and local MCP discovery are wired at the plugin boundary. Source contract validation and install checks can run independently of live workflow sessions.
 - Delegate jobs run on macOS with the OpenCode 2.4.6 CLI bundled with OpenCode Desktop. The OpenCode app can stay closed. The sandbox gives the model its assigned files, private temporary storage, and access to the job relay. Codex handles authorized Git actions after the worker stops.
 
