@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -302,6 +306,97 @@ class RereviewScopeValidatorTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(MODULE.RecordError, "empty rounds array"):
             MODULE.validate_record(value, "plan")
+
+
+class RereviewHistoryTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        stem = Path(directory.name) / "review-deliver-final-example"
+        self.path = stem.with_suffix(".rereview.json")
+        self.log = stem.with_suffix(".md")
+        self.log.write_text("# Final review\n")
+        self.value = record(action("F1"))
+        self.first = {"round_id": "R1", "reviewed_finding_ids": ["F1"], "scope": "targeted"}
+
+    def run_phase(self, phase, *options, error=None):
+        self.path.write_text(json.dumps(self.value))
+        before = self.log.read_bytes()
+        result = subprocess.run(
+            [sys.executable, "-B", SCRIPT, self.path, "--phase", phase, *options],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2 if error else 0, result.stderr)
+        if error:
+            self.assertIn(error, result.stderr)
+            self.assertEqual(before, self.log.read_bytes())
+
+    def test_dropping_f2_from_both_actions_and_rounds_fails(self):
+        self.value["actions"].append(action("F2"))
+        self.run_phase("plan")
+        self.value["actions"].pop()
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete", error="checkpoint mismatch")
+
+    def test_changed_or_unreviewed_plans_cannot_be_replaced(self):
+        self.value["actions"].append(action("F2"))
+        self.run_phase("plan")
+        self.value["actions"][1]["scope_rationale"] = "changed"
+        self.run_phase("plan", error="checkpoint mismatch")
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete", error="checkpoint mismatch")
+        self.value["actions"][1] = action("F2")
+        self.run_phase("complete", error="missing executed rereview evidence")
+
+    def test_new_material_finding_requires_its_own_full_round(self):
+        self.run_phase("plan")
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete")
+        before = self.log.read_text()
+        self.value["actions"].append(action("F2", new_material_finding=True))
+        self.run_phase("plan")
+        with self.assertRaises(MODULE.RecordError):
+            MODULE.validate_completed_history(self.path)
+        second = {"round_id": "R2", "reviewed_finding_ids": ["F2"], "scope": "targeted"}
+        self.value["rounds"].append(second)
+        self.run_phase("complete", error="requires full")
+        second["scope"] = "full"
+        self.run_phase("complete")
+        after = self.log.read_text()
+        self.assertTrue(after.startswith(before))
+        self.assertEqual(MODULE.validate_completed_history(self.path), {"F1": "targeted", "F2": "full"})
+        self.assertEqual(self.log.read_text(), after)
+        self.first["round_id"] = "changed"
+        self.run_phase("complete", error="checkpoint mismatch")
+        self.value["rounds"].pop(0)
+        self.run_phase("plan", error="checkpoint mismatch")
+
+    def test_ordinary_full_replay_and_cross_batch_duplicates(self):
+        option = "--ordinary-post-repair-full-round"
+        self.run_phase("plan")
+        self.run_phase("plan")
+        self.first["scope"] = "full"
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete", error="widest action")
+        self.run_phase("complete", option, "R1")
+        self.run_phase("complete", option, "R1")
+        self.assertEqual(self.log.read_text().count(MODULE.MARKER), 2)
+        self.assertEqual(MODULE.validate_completed_history(self.path), {"F1": "targeted"})
+        self.value["actions"].append(action("F1"))
+        self.run_phase("plan", error="duplicate finding_id")
+        self.value["actions"][1] = action("F2")
+        self.run_phase("plan")
+        self.value["rounds"].append(dict(self.first, reviewed_finding_ids=["F2"], scope="targeted"))
+        self.run_phase("complete", error="duplicate round_id")
+
+    def test_missing_or_damaged_checkpoint_blocks_completion(self):
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete", error="matching plan")
+        self.value["rounds"].clear()
+        self.run_phase("plan")
+        self.log.write_text(self.log.read_text().replace('"plan"', '"tampered"'))
+        self.value["rounds"].append(self.first)
+        self.run_phase("complete", error="checkpoint mismatch")
 
 
 if __name__ == "__main__":

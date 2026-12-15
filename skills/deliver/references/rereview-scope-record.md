@@ -52,23 +52,25 @@ Set the ordered-failure flag only when a fallible user-visible output or diagnos
 
 ## Validate Before Rereview
 
-Leave `rounds` empty and run:
+Start the sibling `review-deliver-final-<plan-key>.md` log first. Put the first batch of repairs in `actions`, leave `rounds` empty and run:
 
 ```bash
 python3 <deliver-skill-root>/scripts/validate_rereview_scope.py tasks/tmp/review-deliver-final-<plan-key>.rereview.json --phase plan
 ```
 
-Do not start the repair rereview unless this passes.
+Do not start the repair rereview unless this passes. The validator appends a checkpoint with counts and a digest to the log. Keep both files intact. After an interruption, repeating the same command on unchanged inputs is safe.
 
 ## Validate After Rereview
 
-Add every executed round with `round_id`, `reviewed_finding_ids`, and `scope`. Then run:
+Append every executed round with `round_id`, `reviewed_finding_ids`, and `scope`. Cover every action in the planned batch. Then run:
 
 ```bash
 python3 <deliver-skill-root>/scripts/validate_rereview_scope.py tasks/tmp/review-deliver-final-<plan-key>.rereview.json --phase complete
 ```
 
 Do not mark final review complete unless this passes. A grouped round must use the widest scope derived for its actions.
+
+If a targeted review uncovers a new material defect, record that round and checkpoint the batch with `--phase complete`. The defect still blocks final review. Append its action with `new_material_finding` true, rerun `--phase plan`, then get a fresh full review and run `--phase complete` again. Use new finding and round IDs for every batch. Preserve prior actions and rounds in order. If a checkpoint fails, restore the original evidence or report the blocker.
 
 A normal full-branch review run after fixed-packet repairs may also be the grouped repair round when it covers every action. Its `full` scope can satisfy `targeted` or `full` actions. A qualifying packet review happened before the repairs, so it cannot close them.
 
