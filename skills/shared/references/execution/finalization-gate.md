@@ -10,7 +10,7 @@ See `skills/shared/references/contract-ownership.md` for shared contract ownersh
 
 Capture the current dirty state before the workflow creates new task artifacts or implementation changes:
 
-- `$deliver`: capture after branch-state decisions and before writing the readable execution plan, goal plan, or implementation changes.
+- `$deliver`: capture after branch-state decisions and before writing the readable execution plan or implementation changes.
 - Legacy task-artifact execution: capture after resolving `<plan-key>` and before the first execution edit.
 
 ```sh

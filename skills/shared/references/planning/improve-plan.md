@@ -253,7 +253,4 @@ After plan improvements are complete:
 - Stop and wait for explicit execution trigger.
 - Do not start implementation from planning review.
 
-Accepted execution activations:
-
-- `$deliver` after converting the legacy artifact set into a readable execution plan
-- `$plan-to-goal` when the legacy artifact set is better represented as an adaptive goal
+Use `$deliver` to convert the legacy artifact set into a readable execution plan.

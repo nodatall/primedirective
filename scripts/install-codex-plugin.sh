@@ -168,7 +168,7 @@ for target_path in "$CODEX_SKILLS_DIR"/*; do
   fi
   skill_name="${target_path##*/}"
   case "$skill_name" in
-    create-architecture|bootstrap-repo-rules)
+    create-architecture|bootstrap-repo-rules|plan-to-goal)
       remove_owned_retired_skill_link "$ROOT_DIR" "$target_path"
       continue
       ;;

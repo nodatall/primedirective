@@ -7,7 +7,7 @@ See `skills/shared/references/contract-ownership.md` for the broader contract ow
 ## Accepted Activations
 
 - Plan refinement: `$plan-refine` with optional `plan-key=<plan-key>`
-- Legacy artifact conversion: `$deliver` or `$plan-to-goal` may use a PRD/TDD/tasks-plan set as source material.
+- Legacy artifact conversion: `$deliver` may use a PRD/TDD/tasks-plan set as source material.
 
 ## Owner References
 
@@ -91,9 +91,9 @@ If any of those are missing, stop before implementation. A short risk checklist 
 ### Conversion mode
 
 - `plan-key=<plan-key>` may be explicit or inferred through the resolution rules above.
-- Treats the PRD/TDD/tasks-plan set as source material for `$deliver` or `$plan-to-goal`.
+- Treats the PRD/TDD/tasks-plan set as source material for `$deliver`.
 - Does not execute from `tasks/tasks-plan-<plan-key>.md` directly.
-- Writes any new execution scope into `tasks/execution-plan-<plan-key>.md` or `tasks/goal-plan-<plan-key>.md`.
+- Writes any new execution scope into `tasks/execution-plan-<plan-key>.md`.
 
 ## Legacy Syntax
 

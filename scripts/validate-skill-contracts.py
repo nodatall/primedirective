@@ -26,7 +26,6 @@ REQUIRED_CONTRACTS = {
     "dep-audit-checklist": "skills/shared/references/review/dep-audit-checklist.md",
     "swarm-lanes": "skills/shared/references/review/swarm-lanes.md",
     "plan-refine": "skills/plan-refine/SKILL.md",
-    "plan-to-goal": "skills/plan-to-goal/SKILL.md",
     "review-plan": "skills/review-plan/SKILL.md",
     "skill-review": "skills/skill-review/SKILL.md",
     "reasoning-budget": "skills/shared/references/reasoning-budget.md",
@@ -188,6 +187,12 @@ def readme_rows() -> dict[str, str]:
 
 
 def validate_skill_metadata(errors: list[str]) -> None:
+    if (ROOT / "skills/plan-to-goal/SKILL.md").exists():
+        fail(errors, "PD-RETIRED-SKILL", "plan-to-goal must not be installed")
+    for path in [ROOT / "README.md", *ROOT.glob("skills/**/*.md"), *ROOT.glob("skills/*/agents/*.yaml")]:
+        if re.search(r"\b(?:plan-to-goal|goal-plan)\b", path.read_text(), re.I):
+            fail(errors, "PD-RETIRED-SKILL", f"{rel(path)} references retired goal planning")
+
     skill_files = sorted((ROOT / "skills").glob("*/SKILL.md"))
     skills: dict[str, set[str]] = {}
     for skill_file in skill_files:
@@ -609,7 +614,6 @@ def validate_first_principles_adversarial_council(errors: list[str]) -> None:
 
 def validate_deliver_terminal_gate(errors: list[str]) -> None:
     deliver = (ROOT / "skills/deliver/SKILL.md").read_text()
-    plan_to_goal = (ROOT / "skills/plan-to-goal/SKILL.md").read_text()
     finalization_gate = (ROOT / "skills/shared/references/execution/finalization-gate.md").read_text()
     readme = (ROOT / "README.md").read_text()
     deliver_agent = (ROOT / "skills/deliver/agents/openai.yaml").read_text()
@@ -749,20 +753,6 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
             if boilerplate in template:
                 fail(errors, "PD-DELIVER-PLAN-TEMPLATE", "Keep review and mode boilerplate in chat, not the plan template")
 
-    deliver_goal_tokens = [
-        "skills/plan-to-goal/SKILL.md",
-        "Goal plan: `tasks/goal-plan-<plan-key>.md`",
-        "slow, paid, approval-gated, nightly, externally scheduled",
-        "Goal mode creates `tasks/goal-plan-<plan-key>.md`",
-        "absolute-path `/goal` `Start Prompt`",
-        "Stop after the goal plan and `Start Prompt`.",
-        "Do not execute it as a normal Deliver checklist.",
-        "If Deliver chose a goal plan, say so.",
-    ]
-    for token in deliver_goal_tokens:
-        if token not in deliver:
-            fail(errors, "PD-DELIVER-GOAL-PLAN", f"skills/deliver/SKILL.md missing goal-plan token: {token}")
-
     pro_reference = (ROOT / "skills/shared/references/analysis/pro-browser-analysis.md").read_text()
     task_file_contract = (ROOT / "skills/shared/references/execution/task-file-contract.md").read_text()
     pro_deliver_reference_tokens = [
@@ -823,99 +813,7 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
         if token not in task_file_contract:
             fail(errors, "PD-DELIVER-PRO-ANALYSIS", f"skills/shared/references/execution/task-file-contract.md missing deliver analysis token: {token}")
 
-    plan_to_goal_tokens = [
-        "name: plan-to-goal",
-        "rough goal prompts",
-        "starts with the goal, done-when criteria, not-done-yet criteria, and a copy-pasteable `/goal` start prompt",
-        "tasks/goal-plan-<plan-key>.md",
-        "## Weak Goal Gate",
-        "## Goal Prompt Optimization",
-        "## Goal",
-        "## Done When",
-        "## Not Done Yet If",
-        "## Start Prompt",
-        "## Plain Language Summary",
-        "## Stop Conditions",
-        "Before writing the goal plan, optimize the source into a goal contract",
-        "Name the real objective in one sentence.",
-        "This becomes the first-screen `Goal`.",
-        "Extract or infer the baseline.",
-        "Extract or infer the target, comparator, ceiling, or success signal.",
-        "first-screen finish-line summary",
-        "The goal plan itself must contain the compact paste-ready `/goal` prompt.",
-        "Every goal plan must put the `Goal`, `Done When`, `Not Done Yet If`, and `Start Prompt` sections before rationale",
-        "First-screen `Goal`, `Done When`, and `Not Done Yet If` entries that make the finish line obvious before process details.",
-        "A copy-pasteable `Start Prompt` that starts with `/goal`, references the goal-plan file by absolute path, and does not duplicate the plan text.",
-        "A reviewer should understand the completion condition without reading the later process sections.",
-        "Derive the first-screen `Not Done Yet If` list from negative stop conditions and common fake wins.",
-        "A failed validation, partial fix, confusing result, or completed sub-step is not a stop condition by itself.",
-        "Do not stop early. Keep working until one of the Stop Conditions in the goal plan is met",
-        "Fill `Resume State` so a new agent has one obvious next exact action",
-        "Use a goal plan only when the source is open-ended enough that a stable checklist would be dishonest and the agent can run a real adaptive loop inside the goal.",
-        "Goal mode also requires feedback cadence that fits autonomous iteration.",
-        "slow, paid, approval-gated, nightly, or externally scheduled run",
-        "2-4 hour decision run",
-        "Not goal-ready yet.",
-        "Done-when criteria that are measurable.",
-        "Primary verifier that names the one strongest check that decides whether the goal succeeded.",
-        "Supporting checks that do not prove success by themselves, but catch regressions, quality problems, or unsafe side effects.",
-        "Anti-cheat criteria that name unacceptable shortcuts or fake wins.",
-        "Verification command, artifact, or observable behavior.",
-        "If the gate fails, stop with the missing items. Do not write a goal-plan file.",
-        "Target and baseline:",
-        "## Primary Verifier",
-        "## Supporting Checks",
-        "## Anti-Cheat Criteria",
-        "Work backward from the target when choosing diagnostics and patches.",
-        "Do not duplicate the plan text inside the slash prompt",
-        "Write the same compact, file-referential `/goal` prompt in the first-screen `Start Prompt` section and in the chat response.",
-        "reference the absolute path to `tasks/goal-plan-<plan-key>.md`",
-        "Start prompt and chat prompt shape:",
-        "Keep the `/goal` prompt compact.",
-        "under 4,000 characters",
-        "vague first-screen finish line",
-        "source of truth for Goal, Done When, Not Done Yet If",
-        "Resume State",
-        "If validation results decide the next implementation step",
-        "badness-prior training task",
-        "calculate the plausible maximum",
-    ]
-    for token in plan_to_goal_tokens:
-        if token not in plan_to_goal:
-            fail(errors, "PD-PLAN-TO-GOAL", f"skills/plan-to-goal/SKILL.md missing token: {token}")
-
-    plan_to_goal_template_start = plan_to_goal.find("````md\n# <Goal Name>")
-    if plan_to_goal_template_start == -1:
-        fail(errors, "PD-PLAN-TO-GOAL", "skills/plan-to-goal/SKILL.md missing goal-plan template start")
-    else:
-        plan_to_goal_template_order = [
-            "## Goal",
-            "## Done When",
-            "## Not Done Yet If",
-            "## Start Prompt",
-            "/goal <one sentence objective>",
-            "## Why This Is A Goal",
-            "## Plain Language Summary",
-            "## Starting Evidence",
-            "## Work Loop",
-            "## Primary Verifier",
-            "## Stop Conditions",
-        ]
-        cursor = plan_to_goal_template_start
-        for token in plan_to_goal_template_order:
-            next_index = plan_to_goal.find(token, cursor)
-            if next_index == -1:
-                fail(errors, "PD-PLAN-TO-GOAL", f"skills/plan-to-goal/SKILL.md goal-plan template missing ordered token: {token}")
-                break
-            cursor = next_index + len(token)
-
     readme_tokens = [
-        "goal-plan prompt for adaptive evidence loops",
-        "rough goal prompts",
-        "reviewable goal-plan doc with an embedded copy-pasteable `/goal` start prompt",
-        "optimizes rough prose into a first-screen `Goal`, `Done When`, `Not Done Yet If`, and `Start Prompt` block",
-        "finish-line-first review guidance",
-        "no-early-stop guidance",
         "`deliver` | Use `$deliver` for the main planning, implementation, and review workflow.",
         "one readable execution plan refined right away",
         "runs web-backed deep research when requested",
@@ -925,14 +823,12 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
         "`--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately",
         "`--deep-research`: run web-backed operator/current-practice research after the readable execution plan exists",
         "`--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.",
-        "`plan-to-goal` | Use `$plan-to-goal [plan-key=<plan-key>]`",
-        "tasks/goal-plan-<plan-key>.md",
         "$deliver --pro-analysis",
         "$deliver --deep-research --pro-analysis",
     ]
     for token in readme_tokens:
         if token not in readme:
-            fail(errors, "PD-DELIVER-README-GOAL-PLAN", f"README.md missing deliver goal-plan token: {token}")
+            fail(errors, "PD-DELIVER-README", f"README.md missing deliver token: {token}")
 
     deliver_agent_tokens = [
         "Use $deliver",
@@ -948,7 +844,6 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
         "Portable hard gate for `$deliver` and legacy task-artifact execution.",
         "review-deliver-final-<plan-key>.md",
         "execution-plan-<plan-key>.md",
-        "goal plan",
         "For `$deliver`, the scan covers the entire readable execution plan",
     ]
     for token in finalization_tokens:

@@ -109,7 +109,7 @@ Inspect `git status --short` before editing:
    - If the user is approving proposed fixes from a prior `--approval-gate` run, load the existing review log first, verify it targets the same execution plan, verify the current plan has not materially changed since the proposals, then apply still-valid proposed fixes or rerun the review against the current plan.
 3. Confirm the plan is a Deliver execution plan.
    - It should carry the Deliver implementation instruction or clearly be the active readable `$deliver` execution plan.
-   - If it is a legacy PRD/TDD/tasks-plan artifact or a goal plan, stop and route to the owning skill instead of converting it here.
+   - If it is a legacy PRD/TDD/tasks-plan artifact, stop and route to `$plan-refine` instead of converting it here.
    - Read linked implementation notes needed for the review. Check that useful research is preserved, local links resolve, and the notes agree with the plan's scope.
 4. Set the effective max round count to `8`.
 5. For each round from 1 through 8:
@@ -194,7 +194,7 @@ The review must cover:
 - whether any item smuggles implementation work into planning without enough evidence
 - whether any exact API, schema, route, helper, file, command, or test path is invented beyond available evidence
 - whether `--fast`, Pro analysis, final review, archive movement, commit, and finalization expectations from `$deliver` are preserved when relevant
-- whether the plan should be delegated to `$plan-to-goal`, `$plan-refine`, `$repo-sweep`, or another owning skill instead of being implemented as a normal Deliver plan
+- whether the plan should be delegated to `$plan-refine`, `$repo-sweep`, or another owning skill instead of being implemented as a normal Deliver plan
 - whether user approval, credentials, destructive changes, data-loss risk, billing, security, schema/API decisions, or product scope choices require an explicit human decision before implementation
 - whether a materially simpler or safer plan would satisfy the same user goal
 - whether current evidence is too weak to separate competing approaches, requiring the verification pivot before implementation

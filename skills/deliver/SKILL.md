@@ -22,7 +22,6 @@ Load these before the named decision or action:
 
 - `skills/deliver/references/plan-format.md` before drafting or refining a plan
 - `skills/deliver/references/no-artifacts.md` before any workflow writes when `--no-artifacts` is present
-- `skills/plan-to-goal/SKILL.md` before choosing goal mode for work that may need an adaptive evidence loop
 - `skills/review-plan/SKILL.md` when the user asks for adversarial plan review
 - `skills/shared/references/planning/deep-research.md` when `--deep-research` is present
 - `skills/shared/references/analysis/pro-browser-analysis.md` when `--pro-analysis` is present
@@ -77,7 +76,6 @@ Use these paths in every mode. With `--no-artifacts`, keep generated workflow do
 - Execution plan: `tasks/execution-plan-<plan-key>.md`
 - Optional implementation notes: `tasks/implementation-notes-<plan-key>.md`, or an existing authoritative guide linked from the plan
 - Optional frontend mockup: `tasks/ui-mockup-<plan-key>.html`
-- Goal plan: `tasks/goal-plan-<plan-key>.md`
 - Optional active-step note: `tasks/tmp/active-step-<plan-key>-<step>.md`
 - Deep-research memo: `tasks/tmp/research-plan-<plan-key>.md`
 - Pro-analysis memo: `tasks/tmp/pro-analysis-<plan-key>.md`
@@ -101,17 +99,9 @@ Run `git status --short` and `git branch --show-current` before edits. Preserve 
 - On detached `HEAD`, stop and ask.
 - Do not carry overlapping unrelated or dangerous changes onto a new branch without asking.
 
-After the branch decision and before writing a plan, goal plan, or implementation change, capture the baseline required by `skills/shared/references/execution/finalization-gate.md`.
+After the branch decision and before writing a plan or changing the implementation, capture the baseline required by `skills/shared/references/execution/finalization-gate.md`.
 
-### 2. Choose The Plan Type
-
-Route through `$plan-to-goal` when the next implementation step depends on the result of a repeatable inspect -> patch -> validate loop with a meaningful target, comparator, or success signal. Its contract lives in `skills/plan-to-goal/SKILL.md`.
-
-Do not use goal mode when the decisive run is slow, paid, approval-gated, nightly, externally scheduled, or otherwise cannot support several useful loops now. Write a normal execution plan that prepares cheap checks and the human-approved decision run.
-
-Goal mode creates `tasks/goal-plan-<plan-key>.md` with `Goal`, `Done When`, `Not Done Yet If`, and its absolute-path `/goal` `Start Prompt`. Stop after the goal plan and `Start Prompt`. Do not execute it as a normal Deliver checklist. Start the goal in this thread only when the user explicitly asks and goal mode is available.
-
-### 3. Create Or Update The Plan
+### 2. Create Or Update The Plan
 
 Follow `skills/deliver/references/plan-format.md`, including its Plain-Language Review, when drafting or updating the plan.
 
@@ -119,11 +109,13 @@ For normal planning, create or reuse the canonical execution plan and put `Deliv
 
 Keep the main plan high-level and readable. Default to the shortest sufficient plan, with no review-request boilerplate or automatic technical appendix. Keep decisions and success criteria the user needs to approve visible, and place implementation detail as directed by the plan format.
 
+When results guide the next change, put the measurable target, decisive check and stopping conditions in the same checklist. Record a baseline when comparison matters. Within the approved limits, change one thing, rerun the check and use the result to choose the next step. End the loop when the check confirms success, progress stalls, a limit is reached or a decision is needed. Leave unproven items open. For slow, paid or gated runs, prepare with cheap checks and obtain any required approval before the decisive run.
+
 Reuse the repo's working validation commands and CI. If first-time validation is in scope or needed to verify planned work, put the smallest stack-appropriate local checks and CI wiring early in the plan. Verify them before the tasks that depend on them.
 
 Preserve useful researched implementation details in linked notes as directed by the plan format, including findings from earlier conversation, attachments, repo investigation, and optional research or Pro passes. Create or update the notes before removing those details from the plan. On resume, reopen the plan and its linked implementation notes before repeating discovery; notes support the approved plan and do not authorize extra scope.
 
-### 4. Run Optional Gates
+### 3. Run Optional Gates
 
 With `--deep-research`, use `skills/shared/references/planning/deep-research.md`. Run local reconnaissance, write `tasks/tmp/research-plan-<plan-key>.md`, apply adopted findings to the execution plan and linked implementation notes as appropriate, and print a short `Deep Research Summary`.
 
@@ -133,7 +125,7 @@ With `--pro-analysis`, use `skills/shared/references/analysis/pro-browser-analys
 
 With `--neon-analysis` or `--carbon-analysis`, use `skills/deliver/references/model-analysis.md`. Send one plan packet per explicitly requested model after the plan exists and earlier requested gates are complete. Verify and apply adopted findings, then report the outcome before refinement or plan approval.
 
-### 5. Refine And Get Approval
+### 4. Refine And Get Approval
 
 Run at least one refinement round. Use a fresh reviewer subagent by default when subagents are available. The reviewer checks missing scope, vague items, order, duplicates, oversized work, hidden dependencies, contradictions, unclear next steps, and meta-planning placeholders. Keep the plan in dependency order without turning it into a per-file script.
 
@@ -152,11 +144,10 @@ In `--fast` mode, mention that the first review pause was skipped and continue t
 - material scope ambiguity
 - billing, security, schema, API, or product decisions
 - unresolved implementation-changing `Open question:` checkboxes
-- goal-plan delegation
 - incomplete optional gates or unresolved refinement issues
 - anything that would make immediate implementation unsafe or dishonest
 
-### 6. Implement The Whole Plan
+### 5. Implement The Whole Plan
 
 Start only from the canonical approved execution plan. Choose the next unchecked item in file order unless evidence makes another order clearly better; update the plan before changing order.
 
@@ -179,7 +170,7 @@ Execution scope is the entire unchecked remainder of `tasks/execution-plan-<plan
 
 After implementation starts, stop only for a required user decision, a missing environment/service/credential, an unsafe or destructive action needing approval, an unresolved material plan contradiction, or a verification blocker. Missing closeout work is not a blocker.
 
-### 7. Verify Each Change
+### 6. Verify Each Change
 
 - Run the narrowest existing check or real flow that exercises the changed behavior. When the expected result is unclear, state what the caller should observe. For a bug fix, confirm the check exposes the original failure and passes after the repair when practical.
 - For a parser or validator repair, test accepted-looking inputs against the downstream consumer grammar. When relevant to shell numeric state, include empty, non-digit, leading-zero or base-sensitive, and bounded-length inputs.
@@ -187,7 +178,7 @@ After implementation starts, stop only for a required user decision, a missing e
 - For UI, layout, styling, or rendered-content changes, inspect the real affected UI when practical and capture visual evidence.
 - After a failed check, classify the failure layer before patching again. If another patch would be a guess, use `skills/shared/references/analysis/verification-pivot.md` and put the smallest useful log, deterministic test, replay, or temporary probe under `/agent-scratch/`.
 
-### 8. Run Final Review
+### 7. Run Final Review
 
 Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Use the execution plan as scope. Write the log to `tasks/tmp/review-deliver-final-<plan-key>.md` unless the repo has another temp convention, and keep it through finalization.
 
@@ -197,7 +188,7 @@ Before any repair rereview, follow `skills/deliver/references/rereview-scope-rec
 
 Skip final review only when a real blocker prevents it. Stop with the blocker and do not claim completion.
 
-### 9. Archive And Finalize
+### 8. Archive And Finalize
 
 With `--no-artifacts`, follow the completion checks and deletion sequence in `skills/shared/references/execution/finalization-gate.md` instead of the archive steps below. Check the live plan and review documents before deleting them.
 
@@ -210,13 +201,11 @@ After final-review findings are dispositioned and required repairs are verified:
 5. Remove disposable active-step files unless a blocker still needs them. Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk unless the user requested preserved artifacts. Preserve linked implementation notes when cleaning up temporary research, Pro, Neon or Carbon memos.
 6. Commit the archive move and every final-review, checklist, cleanup, implementation, or validation edit before handoff.
 
-Do not archive `tasks/goal-plan-<plan-key>.md` unless the user explicitly converts it into a normal execution plan.
-
 Run the `$deliver` readable-plan path in `skills/shared/references/execution/finalization-gate.md` immediately before the final handoff. Search the entire live or archived plan for unchecked items; with `--no-artifacts`, make this check before cleanup. Continue when any in-scope item remains unless a real blocker prevents it. Commit any new closeout work.
 
 ## Handoffs
 
-At the normal plan-review gate, link the plan, say whether refinement finished, list unresolved implementation-changing `Open question:` items, and ask the user to correct anything wrong, missing, or out of order. If Deliver chose a goal plan, say so.
+At the normal plan-review gate, link the plan, say whether refinement finished, list unresolved implementation-changing `Open question:` items, and ask the user to correct anything wrong, missing, or out of order.
 
 In `--fast` mode, say the first plan-review pause was skipped. Stop and list any implementation-changing `Open question:` instead of starting work. Otherwise continue without a review handoff.
 

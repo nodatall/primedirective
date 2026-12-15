@@ -83,7 +83,7 @@ Good scenarios include:
 
 - a real `$deliver` plan before and after a contract wording change
 - a branch with actual review findings for `$merge-review`
-- a rough plan that should route to `$plan-to-goal`
+- a performance target where each measurement guides the next `$deliver` step
 - a repo-sweep report where a changed rubric should alter the finding quality
 - a writing sample for `$clarifier` or `$plain-language`
 
