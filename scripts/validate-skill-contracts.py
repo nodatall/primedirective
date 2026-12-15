@@ -354,23 +354,20 @@ def validate_plan_refine_completion_gate(errors: list[str]) -> None:
 def validate_deep_research_completion_stamp(errors: list[str]) -> None:
     deep_research = (ROOT / "skills/shared/references/planning/deep-research.md").read_text()
 
-    owner_tokens = [
-        "## Deep Research Completion Stamp",
-        "research_started_at",
-        "research_completed_at",
-        "elapsed_minutes",
-        "duration_expectation_met",
-        "under_20_minutes_explanation",
-        "duration_expectation_met: yes",
-        "Load-Bearing Falsification Pass",
-        "load_bearing_claims_checked",
-        "falsification_follow_up_passes_completed",
-        "conclusions_changed_by_falsification",
-        "evidence_bar_met: yes",
-    ]
-    for token in owner_tokens:
-        if token not in deep_research:
-            fail(errors, "PD-DEEP-RESEARCH-STAMP-OWNER", f"skills/shared/references/planning/deep-research.md missing completion-stamp token: {token}")
+    code = "PD-DEEP-RESEARCH-STAMP-OWNER"
+    check_section(errors, code, deep_research, "## Final Load-Bearing Falsification Pass", (
+        "- `current_support_source_ids`", "- `strongest_counterevidence_or_gap`",
+        "- `falsification_searches_or_sources`", "- `outcome`", "- `artifact_or_conclusion_change`",
+    ))
+    check_section(errors, code, deep_research, "## Finding-to-Artifact Delta", (
+        "- `disposition`", "- `source_ids`", "- `disposition_reason`",
+    ))
+    check_section(errors, code, deep_research, "## Deep Research Completion Stamp", (
+        "- `research_started_at`", "- `research_completed_at`", "- `elapsed_minutes`",
+        "- `external_primary_sources_count`", "- `operator_practice_sources_count`", "- `follow_up_passes_completed`",
+        "- `load_bearing_claims_checked`", "- `falsification_follow_up_passes_completed`",
+        "- `conclusions_changed_by_falsification`", "- `evidence_bar_met`", "evidence_bar_met: yes",
+    ))
 
 
 def validate_deep_research_prompt_contract(errors: list[str]) -> None:
@@ -723,7 +720,8 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
     check_section(errors, "PD-DELIVER-README", readme, "### `$deliver`", (
         "--fast", "--no-artifacts", "--deep-research --pro-analysis", "implementation approval", "local commits",
     ))
-    for token in ("$deliver", "--deep-research", "--pro-analysis", "--fast", "--no-artifacts", "approval"):
+    for token in ("$deliver", "--deep-research", "--pro-analysis", "--neon-analysis", "--carbon-analysis",
+                  "--fast", "--no-artifacts", "approval"):
         if token not in deliver_agent:
             fail(errors, "PD-DELIVER-AGENT-PROMPT", f"Deliver default prompt missing {token}")
     check_section(errors, "PD-DELIVER-FINALIZATION-GATE", finalization_gate, "## Deliver evidence", (

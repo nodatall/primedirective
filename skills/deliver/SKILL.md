@@ -7,8 +7,6 @@ description: Plan and complete repo work from one readable Markdown execution pl
 
 Use one readable Markdown plan to guide work from planning through final handoff.
 
-The normal order is: plan -> optional deep research -> optional Pro, Neon or Carbon analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff. `--fast` skips only the first plan-review pause. It does not skip any other part of this order.
-
 ## Load The Right References
 
 Always load:
@@ -22,9 +20,7 @@ Load these before the named decision or action:
 - `skills/deliver/references/plan-format.md` before drafting or refining a plan
 - `skills/deliver/references/no-artifacts.md` before any workflow writes when `--no-artifacts` is present
 - `skills/review-plan/SKILL.md` when the user asks for adversarial plan review
-- `skills/shared/references/planning/deep-research.md` when `--deep-research` is present
-- `skills/shared/references/analysis/pro-browser-analysis.md` when `--pro-analysis` is present
-- `skills/deliver/references/model-analysis.md` when `--neon-analysis` or `--carbon-analysis` is present
+- the reference for each requested gate under Run Optional Gates before starting or recovering it
 - `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists. Apply its rules for reading, creating, and updating the architecture doc directly.
 - `skills/shared/references/review/finding-disposition.md` before implementation may add or change tests
 - `skills/deliver/references/agent-routing.md` before assigning any subagent
@@ -39,24 +35,7 @@ Use Deliver’s routing rules over generic role defaults in `reasoning-budget.md
 
 Use Deliver for `$deliver`, `$deliver refine`, `$deliver plan`, and plain-language deliver requests such as `deliver`, `refine it`, `implement deliver`, `deliver this`, `start deliver`, or `continue deliver`.
 
-Supported modifiers:
-
-- `--deep-research`
-- `--pro-analysis`
-- `--neon-analysis`
-- `--carbon-analysis`
-- `--fast`
-- `--no-artifacts`
-
-The modes are:
-
-- **Normal:** `$deliver`, `$deliver refine`, `$deliver plan`, or an equivalent request creates or reuses `tasks/execution-plan-<plan-key>.md`. Run requested research and external plan reviews before refinement in the same command. Then ask the user to review the Markdown plan before implementation.
-- **Fast:** `$deliver --fast` waives the first plan-review pause only. All other gates and later decisions still apply.
-- **No artifacts:** `$deliver --no-artifacts` creates and uses the normal planning and review documents on disk throughout the work, then deletes the run's workflow documents after successful completion instead of archiving them. Keep them during review pauses, blockers, and unfinished work. Combine with `--fast` to skip the first plan-review pause.
-
-`$deliver --deep-research`, `$deliver --pro-analysis`, `$deliver --neon-analysis` and `$deliver --carbon-analysis` use normal mode with their named gates. All modifiers may be combined. `--no-artifacts` changes retention after completion. All requested gates still run.
-
-Run only requested gates in this order. Start with deep research, followed by Pro, Neon and Carbon analysis. Apply each result before starting the next gate. Finish all requested gates before refinement.
+Combine modifiers as needed. By default, pause for approval of the refined plan and archive it after completion. `--fast` skips only the initial plan-review pause. `--no-artifacts` changes only how workflow documents are retained.
 
 ## Approval And Resume
 
@@ -132,17 +111,15 @@ Preserve useful researched implementation details in linked notes as directed by
 
 ### 3. Run Optional Gates
 
+Run only explicitly requested gates, in the order below, before refinement. For each, verify and record decisions on material findings, apply adopted changes to the plan or linked implementation notes, and summarize the result before continuing. An incomplete gate blocks later work until completed or explicitly waived.
+
 For each requested Pro, Neon or Carbon review, check its memo first. Before submission, save a `pending` attempt there with the run (plan key, branch, kickoff HEAD), target, time, `plan_revision`, `notes_revisions` and other input hashes. Keep earlier attempts. Record the browser session or job ID as soon as available. Update the attempt with its outcome and resulting revisions when applying findings.
 
 After interruption, locate the original conversation or job using the memo and thread, even if the ID was never saved. Wait for any active submission. Match the run and inputs before using its result. Never automatically resubmit. If delivery is uncertain, the result is unavailable or the inputs are materially stale, stop for explicit resubmission approval or a waiver. Record that decision.
 
-With `--deep-research`, use `skills/shared/references/planning/deep-research.md`. Run local reconnaissance, write `tasks/tmp/research-plan-<plan-key>.md`, apply adopted findings to the execution plan and linked implementation notes as appropriate, and print a short `Deep Research Summary`.
-
-Do not continue to Pro analysis, refinement, review, or implementation until the memo has its exact Deep Research Completion Stamp. All material findings must be applied or dispositioned, and the memo must end with `evidence_bar_met: yes`. Keep repairing an incomplete pass. Stop only for unavailable web access, unsafe context exposure, a required user decision, or when the user explicitly drops `--deep-research`.
-
-With `--pro-analysis`, use `skills/shared/references/analysis/pro-browser-analysis.md`. Write `tasks/tmp/pro-analysis-<plan-key>.md`, verify and disposition the findings, apply adopted findings to the plan and linked implementation notes as appropriate, and print a short `Pro Findings Summary`. A degraded or incomplete pass is diagnostic only. Do not refine, review, or implement until the required browser evidence and synthesis fields are complete and the memo ends with `pro_synthesis_complete: yes`, unless the user explicitly drops `--pro-analysis`.
-
-With `--neon-analysis` or `--carbon-analysis`, use `skills/deliver/references/model-analysis.md`. Send one plan packet per explicitly requested model after the plan exists and earlier requested gates are complete. Verify and apply adopted findings, then report the outcome before refinement or plan approval.
+1. `--deep-research` follows `skills/shared/references/planning/deep-research.md`. Inspect the repo and use live sources. Keep repairing `tasks/tmp/research-plan-<plan-key>.md` unless blocked. Print a short `Deep Research Summary` and require the exact Deep Research Completion Stamp ending in `evidence_bar_met: yes`.
+2. `--pro-analysis` follows `skills/shared/references/analysis/pro-browser-analysis.md`. A degraded pass is diagnostic only. Verify browser evidence and synthesis in `tasks/tmp/pro-analysis-<plan-key>.md`, print a short `Pro Findings Summary`, then require the memo to end with `pro_synthesis_complete: yes`.
+3. For `--neon-analysis` then `--carbon-analysis`, use `skills/deliver/references/model-analysis.md`. Send one plan packet per explicitly requested model.
 
 ### 4. Refine And Get Approval
 
