@@ -21,6 +21,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 - The manifest and installers expose the source skill tree. Public skill changes belong in that tree, with corresponding updates to the workflows and documentation that reference them.
 - Carbon, Neon and Pro Analysis share the context selection rules for external plan review. Deliver uses the same single-request plan review as Delegate To for Carbon and Neon. Code reviews retain the OpenCode tool loop.
 - Runtime hooks and local MCP discovery are wired at the plugin boundary. Source contract validation and install checks can run independently of live workflow sessions.
+- [X Search](../skills/x-search/SKILL.md) uses the optional hosted X MCP server in read-only mode. Each user configures the connection and credentials on their host and the spending limit in X. Installing the plugin alone makes no X requests.
 - Delegate jobs run on macOS with the OpenCode 2.4.6 CLI bundled with OpenCode Desktop. The OpenCode app can stay closed. The sandbox gives the model its assigned files, private temporary storage, and access to the job relay. Codex handles authorized Git actions after the worker stops.
 
 ## Checks

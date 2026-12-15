@@ -40,6 +40,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `unslop-ui` | Use `$unslop-ui` to audit or polish an existing interface, from typography and layout to confusing interactions. Adapted from [Unslop](skills/unslop-ui/SKILL.md#attribution). |
 | `first-principles-mode` | Use `$first-principles-mode` when the main need is deep read-only analysis, not edits. It uses a default adversarial council with independent lanes and rebuttal rounds, checks load-bearing claims, and supports `--deep-research` and `--pro-analysis`. |
 | `deep-research-prompt` | Use `$deep-research-prompt` when you want a paste-ready ChatGPT.com Deep Research prompt from the current thread before local planning or execution. It asks for a load-bearing falsification pass and says to revise the conclusion when the evidence breaks. |
+| `x-search` | Use `$x-search` to search public X (Twitter) posts and get a summary with original links. Defaults to 20 posts through the read-only X MCP server. |
 | `repo-sweep` | Use `$repo-sweep` when you want a broad repository audit and production-readiness pass; use `/goal $repo-sweep` when you want the repair/resweep loop. Supports `--pro-analysis`, `--swarm`, `--dep-scan`, and `--preserve-review-artifacts`; `--swarm` includes nitpick depth. |
 | `commit-push` | Use `$commit-push` to commit all working-tree changes, including new files while respecting `.gitignore`, and push the current branch to GitHub. |
 | `ship-branch` | Use `$ship-branch` when the current feature branch should be pushed, PR'd, merged, deleted locally/remotely, and the checkout returned to the base branch. |
@@ -124,6 +125,27 @@ Runs a deep, read-only analysis pass. It is for mechanism-level judgment, compet
 Creates a paste-ready prompt for ChatGPT.com Deep Research from the current thread. It assumes you will manually select the relevant GitHub repo, files, or project context in ChatGPT before starting the research.
 
 The generated prompt asks Deep Research to end with a load-bearing falsification pass: test the claims that would change the recommendation if wrong, search for counterevidence when needed, and revise the conclusion when the evidence breaks.
+
+### `$x-search`
+
+Try `$x-search What issues have developers reported with Codex on macOS this week?` The [skill](skills/x-search/SKILL.md) also recognizes `/x-search` in a message. It fetches up to 20 posts by default and cites the original posts. Ask for a larger sample explicitly.
+
+Set up the [official X MCP server](https://docs.x.com/tools/mcp) once per user. Create an app in the [X Developer Console](https://console.x.com/), set a spending limit (for example, $10 per billing cycle) and keep auto-recharge off. [X bills API reads separately](https://docs.x.com/x-api/getting-started/pricing). Twenty new posts currently cost about $0.10 before any additional resources.
+
+On macOS, run this in Terminal and enter the app-only Bearer Token at the hidden prompt. Keep the token out of chat, shell history and the repository.
+
+```sh
+/usr/bin/security add-generic-password -s com.primedirective.x-search -a app-only -w
+```
+
+For local Codex with [HTTP header helper support](https://learn.chatgpt.com/docs/extend/mcp), add this section once in `~/.codex/config.toml` and start a fresh session.
+
+```toml
+[mcp_servers.x]
+enabled_tools = ["search_posts_all"]
+url = "https://api.x.com/mcp?read_only=true"
+http_headers_helper = """/usr/bin/security find-generic-password -s com.primedirective.x-search -a app-only -w | /usr/bin/jq -eRc 'select(length > 0) | {Authorization: ("Bearer " + .)}'"""
+```
 
 ### `$repo-sweep`
 

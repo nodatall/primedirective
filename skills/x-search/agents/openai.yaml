@@ -1,0 +1,4 @@
+interface:
+  display_name: "X Search"
+  short_description: "Search public X posts and cite original sources"
+  default_prompt: "Use $x-search to find recent public posts about this topic and summarize the firsthand reports with links."
