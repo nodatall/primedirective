@@ -17,6 +17,7 @@ This document records the Prime Directive plugin's skill, packaging, and validat
 ## Dependency rules
 
 - Skills load shared rules and explicitly named workflow entry points. Shared references supply policy without needing host installation or plugin hook state.
+- The [review protocol](../skills/shared/references/review/review-protocol.md#local-review-rules) resolves optional project criteria for Deliver and Review Chain from the reviewed worktree or its main checkout. The criteria stay local and add no execution authority.
 - The manifest and installers expose the source skill tree. Public skill changes belong in that tree, with corresponding updates to the workflows and documentation that reference them.
 - Carbon, Neon and Pro Analysis share the context selection rules for external plan review. Deliver uses the same single-request plan review as Delegate To for Carbon and Neon. Code reviews retain the OpenCode tool loop.
 - Runtime hooks and local MCP discovery are wired at the plugin boundary. Source contract validation and install checks can run independently of live workflow sessions.

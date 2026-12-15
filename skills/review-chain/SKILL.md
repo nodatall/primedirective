@@ -35,7 +35,7 @@ Load these files before running:
 
 1. Keep current branch (do not create/rename/switch branch during review).
 2. Create the correct review log file when missing, otherwise append a new review round to the existing file.
-3. Resolve the review context below and pass it to the review subagent along with the full-branch review scope.
+3. Resolve the review context below, including [Local review rules](../shared/references/review/review-protocol.md#local-review-rules) for each review and rereview. Pass it to the review subagent along with the full-branch review scope.
 4. Select the active prompt profile from `review-protocol.md`, then execute its prompts sequentially, one prompt at a time.
    - Follow `reasoning-budget.md`: explicit review runs should use the strongest appropriate reasoning tier for the selected model family or budget.
    - Include the bounded adversarial-prior checks from `review-protocol.md` during Prompt A, and do not force findings when the hostile prior is falsified by evidence.
@@ -63,7 +63,7 @@ Default behavior is report-first. Do not patch files from standalone `$review-ch
 
 ## Output
 
-Follow `review-protocol.md` for review logs, prompt completion, and cleanup.
+Follow `review-protocol.md` for review logs, prompt completion, and cleanup. Include the Local review rules results when present, even when there are no findings.
 
 Final review output must lead with findings. For each material finding, use the shared finding shape from `finding-disposition.md`: severity, execution gate, disposition, confidence, scope, evidence, impact, fix path, and owner. If there are no findings, say that clearly and list any residual test, visual, deployment, or review-scope gaps.
 
