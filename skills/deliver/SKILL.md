@@ -29,7 +29,7 @@ Load these before the named decision or action:
 - `skills/shared/references/architecture/architecture-guidance.md` before planning or implementing boundary-affecting work, or when `docs/ARCHITECTURE.md` exists. Apply its rules for reading, creating, and updating the architecture doc directly.
 - `skills/shared/references/review/finding-disposition.md` before implementation may add or change tests
 - `skills/deliver/references/worker-packet.md` before assigning a worker
-- `skills/shared/references/review/finding-disposition.md`, `skills/shared/references/review/review-protocol.md`, and `skills/deliver/references/rereview-scope-record.md` before final review
+- `skills/shared/references/review/review-protocol.md` (Full-branch comparison at kickoff, full protocol before final review), `skills/shared/references/review/finding-disposition.md` and `skills/deliver/references/rereview-scope-record.md` before final review
 - `skills/shared/references/execution/finalization-gate.md` before any terminal handoff
 
 The shared references own their detailed rules. With `--no-artifacts`, apply the retention and cleanup rules in `skills/deliver/references/no-artifacts.md` throughout this skill and its delegated workflows; all other gates still apply. Apply their Deliver-only `test_disposition` and final-review `rereview_scope` rules only to Deliver. Do not copy their rubrics here or apply them to other review workflows.
@@ -52,16 +52,32 @@ Supported modifiers:
 The modes are:
 
 - **Normal:** `$deliver`, `$deliver refine`, `$deliver plan`, or an equivalent request creates or reuses `tasks/execution-plan-<plan-key>.md`. Run requested research and external plan reviews before refinement in the same command. Then ask the user to review the Markdown plan before implementation.
-- **Fast:** `$deliver --fast` follows the same path, treats the refined plan as approved scope, and starts implementation without the first plan-review pause.
+- **Fast:** `$deliver --fast` waives the first plan-review pause only. All other gates and later decisions still apply.
 - **No artifacts:** `$deliver --no-artifacts` creates and uses the normal planning and review documents on disk throughout the work, then deletes the run's workflow documents after successful completion instead of archiving them. Keep them during review pauses, blockers, and unfinished work. Combine with `--fast` to skip the first plan-review pause.
 
 `$deliver --deep-research`, `$deliver --pro-analysis`, `$deliver --neon-analysis` and `$deliver --carbon-analysis` use normal mode with their named gates. All modifiers may be combined. `--no-artifacts` changes retention after completion. All requested gates still run.
 
 Run only requested gates in this order. Start with deep research, followed by Pro, Neon and Carbon analysis. Apply each result before starting the next gate. Finish all requested gates before refinement.
 
-An active Deliver workflow stays active until final handoff, cancellation, or an explicit workflow switch. Later messages such as `implement`, `implement deliver`, `implement the doc`, `implement this plan`, `go ahead`, `start`, `continue`, `finish it`, `do it`, or `ship it` approve or resume the active plan even when `$deliver` is not repeated. Reopen the exact plan, apply any correction, and continue this workflow.
+## Approval And Resume
 
-A document with `Deliver implementation instruction:` routes back to Deliver. The user does not need `$deliver execute <plan-path>`. If the document is not already `tasks/execution-plan-<plan-key>.md`, import its in-scope content into that path without changing scope before implementation.
+Keep the active run until handoff, cancellation or an explicit switch. A `Deliver implementation instruction:` footer (including older versions) routes here. It grants no authority. Import other source documents into the canonical plan without changing scope.
+
+Use the top of `tasks/tmp/review-deliver-final-<plan-key>.md` for a brief run record. Start it after baseline capture, update it at decisions and pauses, and append review evidence later. The header alone proves no review.
+
+- Keep branch, kickoff HEAD, baseline path, verified comparison or blocker, effective `options` (including requested reviews and cleanup mode) and `artifact_inventory` of exact run-owned paths as created.
+- Record `pending_decision`, what the user authorized and when, and the reviewed `plan_revision` and `notes_revisions` (paths and content hashes, e.g. `git hash-object -- <file>`, or none for absent notes). Keep the approved revisions distinct from subsequent progress edits.
+
+On resume, first reopen that record, the exact plan, linked notes and any requested review log and memos. Verify branch, original baseline, revisions and current gate evidence before acting. Restore options even if omitted in the reply. Recover missing evidence from the thread and files or stop for the specific gap. Never replace the baseline or infer approval from a filename.
+
+- A short reply such as `go ahead`, `continue` or `ship it` answers only the outstanding question, or resumes already authorized work. If unclear, ask which decision applies. A pending `$review-plan` proposal takes precedence over an earlier implementation prompt. Route approval to that skill for the proposed edits and fresh review only. After a requested plan review, record the latest decision and revisions, and stop for separate implementation approval even with `--fast`.
+- Start implementation only on approval of the current refined plan (including an unambiguous reply to that request) or the initial `--fast` waiver. First verify every requested gate, including a current `ready_for_implementation: yes` for requested plan review. Readiness alone never grants permission.
+- Compare changes since review before applying a reply. Checkbox progress and proven cosmetic edits preserve review and approval. Record the verified difference with the current hashes. Changed requirements, acceptance criteria, risk or execution decisions in either document invalidate affected proposals, reviews and approval. Reconcile scope in the plan, repeat affected gates and refinement, then obtain fresh approval. If the difference cannot be established, treat it as material.
+- Reuse valid research and Pro evidence. Recover interrupted submissions from their memos and original sessions. Never automatically repeat paid work. If another submission is necessary, ask for it or an explicit gate waiver.
+
+Commit locally by default on new and existing branches. Require explicit user authority for each rebase, push or PR creation/update. Verify destination, scope and included commits first. Recheck validation and review after history changes. Leave merging and branch deletion to separately requested `$ship-branch` or merged-branch cleanup.
+
+### Fixed Scope After These Checks
 
 For a fixed, approved execution plan or fixed remediation packet, resume at implementation without refining again. Packet approval authorizes only its fixed repairs.
 
@@ -99,7 +115,7 @@ Run `git status --short` and `git branch --show-current` before edits. Preserve 
 - On detached `HEAD`, stop and ask.
 - Do not carry overlapping unrelated or dangerous changes onto a new branch without asking.
 
-After the branch decision and before writing a plan or changing the implementation, capture the baseline required by `skills/shared/references/execution/finalization-gate.md`.
+For a new run, after the branch decision and before writing anything, capture the baseline required by `skills/shared/references/execution/finalization-gate.md`. Resolve the Full-branch comparison from `skills/shared/references/review/review-protocol.md` and start the run record. An unresolved comparison blocks full review.
 
 ### 2. Create Or Update The Plan
 
@@ -133,11 +149,11 @@ Every refinement round must apply the Plain-Language Review in `skills/deliver/r
 
 Give each refinement reviewer the plan and its linked implementation notes. When a round finds a material issue or changes either document, edit only those planning artifacts and run a full post-edit round. Do not create a separate refinement log. Stop when a round finds no material scope, execution, or readability issue or after 8 rounds. At the limit, show the exact unresolved blocker and do not implement.
 
-Normal mode: link `tasks/execution-plan-<plan-key>.md` and ask the user to review it directly. Ask them to say `implement the doc` when it is right or explain what is wrong, missing, or out of order. Do not launch a review app or external viewer.
+If the user requests adversarial plan review, run `$review-plan` before implementation approval. Check its latest completion stamp against the current plan and notes under Approval And Resume.
 
-If the user asks for an adversarial plan review, route it through `$review-plan`. It may improve only the plan and its task-specific implementation notes within that skill's edit boundaries, and must return here without starting implementation.
+For normal approval, link `tasks/execution-plan-<plan-key>.md` and ask the user to say `implement the doc` or describe needed changes. Do not launch a review app or external viewer.
 
-In `--fast` mode, mention that the first review pause was skipped and continue to implementation. Still stop for:
+In `--fast` mode, mention the skipped initial pause. In all modes stop for:
 
 - destructive or data-loss actions
 - missing credentials, environment, or service access
@@ -162,7 +178,7 @@ Before keeping a new or changed test as permanent coverage, use `skills/shared/r
 After each useful item:
 
 1. Run the narrow check that proves it.
-2. Commit the useful item or a tightly coupled group. Do not include unrelated user changes or create an empty commit.
+2. Inspect the index and commit only the useful item or tightly coupled group. Use path-specific commits for wholly owned files when unrelated changes are staged. Preserve unrelated staged and unstaged edits. Stop if ownership overlaps and cannot be separated safely. Never create an empty commit.
 3. Check off the item and update later plan items only when evidence changes the right path. Keep the plan readable and omit routine transcripts and commit SHAs.
 4. After every useful commit or plan update, reopen the whole plan and start the next unchecked item.
 
@@ -180,7 +196,7 @@ After implementation starts, stop only for a required user decision, a missing e
 
 ### 7. Run Final Review
 
-Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Use the execution plan as scope. Write the log to `tasks/tmp/review-deliver-final-<plan-key>.md` unless the repo has another temp convention, and keep it through finalization.
+Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Pass the verified comparison commit and current execution plan to the reviewer. Append to the run's final-review log and keep it through finalization.
 
 Run one initial fresh full-branch review with a fresh final reviewer when available. Do not add a second full review as ceremony. Fix authorized, verified, in-scope findings, rerun the affected checks, and update the plan.
 
@@ -207,7 +223,7 @@ Run the `$deliver` readable-plan path in `skills/shared/references/execution/fin
 
 At the normal plan-review gate, link the plan, say whether refinement finished, list unresolved implementation-changing `Open question:` items, and ask the user to correct anything wrong, missing, or out of order.
 
-In `--fast` mode, say the first plan-review pause was skipped. Stop and list any implementation-changing `Open question:` instead of starting work. Otherwise continue without a review handoff.
+With `--fast`, report the skipped initial pause and honor remaining decisions under Approval And Resume.
 
 Write the final handoff only from evidence that passed finalization. Include the archived plan (or cleanup result with `--no-artifacts`), completed work, relevant commits and validation, final-review result and material findings, skipped checks, blockers, residual risk, branch or PR state, and final working-tree status.
 

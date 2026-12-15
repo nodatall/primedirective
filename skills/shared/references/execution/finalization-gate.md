@@ -93,8 +93,8 @@ Before running the numbered checks, classify the next user-visible message you a
 
 6. If finalization itself changes files, commit those changes before terminal handoff.
 
-If this gate would fail only because final review, commit, archiving, final status/baseline comparison, push, or PR creation has not been attempted yet, that is not a blocker to report. Continue the missing closeout work instead of handing the checklist back to the user.
+If this gate would fail only because final review, commit, archiving, or final status/baseline comparison has not been attempted yet, that is not a blocker to report. Continue the missing closeout work instead of handing the checklist back to the user.
 
-The final completion handoff must be based on post-gate evidence. Include the final review outcome, disposition of any material findings, material Agent-Loop Backprop proposals when final review produced them, final validation, archive or preservation result, commit/PR or documented existing-branch/no-PR status, and final working-tree status.
+The final completion handoff must be based on post-gate evidence. Include the final review outcome, disposition of any material findings, material Agent-Loop Backprop proposals when final review produced them, final validation, archive or preservation result, local commits and any explicitly requested publication result, and final working-tree status.
 
 If the gate fails, do not send a final completion message. Either finish the missing finalization work or stop with a blocker that names the exact failed gate item and the user action required.

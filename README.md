@@ -77,7 +77,7 @@ Modifiers:
 - `--pro-analysis`: run ChatGPT Pro browser escalation after the readable execution plan exists, synthesize findings into the plan, then refine and ask the user to review the Markdown file only after the Pro synthesis gate succeeds.
 - `--neon-analysis` and `--carbon-analysis` request one high-reasoning plan review per named model. Deliver verifies and applies adopted findings before refinement and plan approval.
 - `--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.
-- `--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately; validation, final review, archive, commit, and finalization still run.
+- `--fast`: skip only the initial plan-review pause. Requested reviews, open decisions and all completion checks still apply.
 - `--no-artifacts`: create and use planning and review documents normally, keep them while work is in progress, then delete the run's workflow files after successful completion instead of archiving. Keep generated workflow files out of commits. Combine with `--fast` to also skip the initial plan-review pause.
 
 `$deliver` is the main packaged workflow for planning, implementation, and review.
@@ -94,13 +94,13 @@ The plan can include extra review before the user sees it. It runs web-backed de
 
 After that, the agent runs a self-improvement loop over the plan: ask what can be improved, make the change, and repeat until there are no material improvements left. It asks the user to review the Markdown plan file unless `--fast` is present. The user can then go back and forth with the agent until the plan looks right. For frontend-facing plans, it creates a simple linked HTML mockup before approval so the user can see the expected visual direction.
 
-Once the user says `implement`, the orchestrator works through the checklist. It packages one small task and the needed context for a subagent, waits for that task to finish, pulls the work back in, validates it, commits useful progress, updates the plan, and moves to the next checkbox. Implementation is sequential by default because broad parallel execution gets messy; the orchestrator may only run work in parallel when it is clearly safe.
+A reply answers the pending question. Approving proposed plan edits allows those edits and a fresh review. A clean plan review still needs separate implementation approval. On resume, Deliver checks the reviewed plan and linked notes, keeps the requested gates and cleanup mode, and seeks fresh approval for material changes.
+
+Once implementation is authorized, the orchestrator works through the checklist. It packages one small task and the needed context for a subagent, waits for that task to finish, pulls the work back in, validates it, commits useful progress, updates the plan, and moves to the next checkbox. Implementation is sequential by default because broad parallel execution gets messy; the orchestrator may only run work in parallel when it is clearly safe.
 
 For each subagent, Deliver chooses the model and reasoning effort from the current runtime's available options based on task difficulty and role. Mechanical work can use a fast economical model; ordinary implementation uses a suitable coding model; ambiguous work and substantive reviews use strong reasoning. Capability classes let new models take these roles without a fixed model list. User model and budget constraints still apply, the parent model stays unchanged, and implementation workers remain sequential. The selection and reason go in the worker's brief.
 
-When every checkbox is done, `$deliver` runs final review. That review is also handled through focused subagents: each reviewer gets a targeted review job, reports back, and the orchestrator records the findings. The workflow fixes what should be fixed, validates again, commits the review work, archives the plan artifacts, and performs the finalization checks before handoff.
-
-Use bare `$deliver`, `refine`, or `plan`: keep the active checklist in `tasks/execution-plan-<plan-key>.md`, refine it, and ask the user to review the Markdown file before approving implementation unless `--fast` is present.
+Final review covers the whole branch and working changes. Deliver and `$review-chain` use the requested comparison, then the configured repository base, then the remote default. An unresolved target blocks full review. Deliver verifies repairs, archives the plan or completes requested cleanup, and finalizes with local commits. Rebase, push and PR actions require explicit authorization. Request `$ship-branch` separately to merge and clean up.
 
 ### `$clarifier`
 
@@ -216,9 +216,7 @@ Request context:
 
 - `plan-key=<plan-key>`: select the execution plan when more than one active `$deliver` plan exists.
 
-Runs an adversarial first-principles council loop over one active `$deliver` execution plan. It is planning-only: it may edit `tasks/execution-plan-<plan-key>.md`, but it must not edit implementation code or start implementation. Use it after `$deliver` writes the plan and before saying `implement the doc`.
-
-Use `$review-plan` when an active `$deliver` execution plan should get an adversarial first-principles council pass before implementation.
+Reviews the active Deliver plan before implementation. By default the council can recommend safe fixes that the parent applies only to the plan and its task-specific linked notes. With `--approval-gate`, approval covers the selected edits and fresh review only. A clean result records readiness and leaves implementation to a separate Deliver decision.
 
 ### `$skill-review`
 

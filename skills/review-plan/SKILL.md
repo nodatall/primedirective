@@ -5,47 +5,18 @@ description: Review an active `$deliver` execution plan with a mandatory first-p
 
 # Review Plan Skill
 
-Review active `$deliver` execution plans only. Do not edit implementation code, do not run implementation steps, and do not start `$deliver` implementation. This skill must never edit implementation code and must not start implementation.
+Review one active `$deliver` plan. This skill must never edit implementation code and must not start implementation.
 
 ## Activation
 
-Invoke explicitly with `$review-plan`, or with approval language such as `apply the review-plan fixes` after a `$review-plan --approval-gate` run has written proposed fixes for the active plan.
-
-Activation examples:
-
-- `$review-plan`
-- `$review-plan plan-key=<plan-key>`
-- `$review-plan --approval-gate plan-key=<plan-key>`
-- `$review-plan using tasks/execution-plan-<plan-key>.md`
-- `apply the review-plan fixes`
-- `approved, apply the proposed review-plan changes`
-
-Required artifact:
-
-- `tasks/execution-plan-<plan-key>.md`
+Invoke with `$review-plan` or a reply approving pending proposals, such as `apply the review-plan fixes`.
 
 Supported modifiers:
 
 - `plan-key=<plan-key>` when more than one active execution plan exists
-- `--approval-gate`
+- `--approval-gate` for read-only proposals
 
-Supports `--approval-gate` for a read-only proposed-fixes gate.
-
-Defaults:
-
-- `--max-rounds=8` internally. There is no public max-round modifier.
-- Without `--approval-gate`, apply safe plan-only fixes for reviewer-confirmed `blocker` and `material` findings.
-- Safe plan auto-fix is the default when a reviewer-confirmed blocker/material issue can be fixed without changing product scope, implementation code, or user-owned decisions.
-
-Round limit:
-
-- `8` is the hard maximum round count.
-
-Fixed stop rule:
-
-- Stop when a fresh reviewer round finds no `blocker` or `material` issues.
-- Stop successfully only when a fresh reviewer round finds no `blocker` or `material` issues.
-- Stop unsuccessfully when a required user decision, unsafe fix, missing artifact, missing reviewer, max-round limit, or churn condition prevents reaching a clean reviewer round.
+By default apply safe plan-only fixes for confirmed `blocker` and `material` findings. Stop on a clean fresh round, a blocker to further review or the eight-round limit.
 
 ## Required References
 
@@ -56,7 +27,7 @@ Load these files before running:
 - `skills/shared/references/reasoning-budget.md`
 - `skills/shared/references/analysis/verification-pivot.md`
 
-Use the plan format and linked plain-language rules for the Deliver plan, and the analysis rubric for the council. This skill defines the review loop and its stop gates. When a finding depends on a specific Deliver mode or closeout rule, read the relevant section of `skills/deliver/SKILL.md`. For a legacy plan, consult `skills/plan-refine/SKILL.md` only if needed to confirm the routing. Share additional owner sections with the reviewer when they bear on the current plan. Keep full workflows out of the review log.
+Use the plan format and linked plain-language rules for the Deliver plan, and the analysis rubric for the council. This skill defines the review loop and its stop gates. Read Approval And Resume in `skills/deliver/SKILL.md` for revision checks and decision boundaries. Consult other sections only as needed. For a legacy plan, consult `skills/plan-refine/SKILL.md` only if needed to confirm the routing. Share additional owner sections with the reviewer when they bear on the current plan. Keep full workflows out of the review log.
 
 ## Scope Boundaries
 
@@ -103,17 +74,16 @@ Inspect `git status --short` before editing:
 ## Workflow
 
 1. Resolve the active `tasks/execution-plan-<plan-key>.md`.
-2. Create or refresh `tasks/tmp/review-plan-<plan-key>.md`.
-   - Keep the log concise but auditable.
-   - Record invocation mode, resolved plan path, git dirty-state summary, and references loaded.
-   - If the user is approving proposed fixes from a prior `--approval-gate` run, load the existing review log first, verify it targets the same execution plan, verify the current plan has not materially changed since the proposals, then apply still-valid proposed fixes or rerun the review against the current plan.
-3. Confirm the plan is a Deliver execution plan.
+2. Confirm the plan is a Deliver execution plan.
    - It should carry the Deliver implementation instruction or clearly be the active readable `$deliver` execution plan.
    - If it is a legacy PRD/TDD/tasks-plan artifact, stop and route to `$plan-refine` instead of converting it here.
    - Read linked implementation notes needed for the review. Check that useful research is preserved, local links resolve, and the notes agree with the plan's scope.
+3. Read any existing `tasks/tmp/review-plan-<plan-key>.md` before appending. Record mode, resolved path, dirty state, loaded references and `pending_decision`. Preserve prior rounds and proposals.
+   - A reply to pending proposals authorizes only the accepted edits. Check the exact plan and linked notes against the proposal revisions. If materially changed or unverifiable, withhold edits and review the current inputs again in `--approval-gate` mode. Obtain approval for revised proposals.
+   - On explicit or unambiguous proposal approval, leave read-only mode only to apply those accepted, still-safe edits to the permitted plan and notes. Record their disposition, then run a fresh read-only round on the result. Further fixes need their own approval. A rejection or unresolved decision grants no edit authority.
 4. Set the effective max round count to `8`.
 5. For each round from 1 through 8:
-   - Start from the current execution plan, its linked implementation notes, and current review log.
+   - Record the current plan and notes revisions before each review. If either changes during a round, discard stale conclusions and review the current inputs.
    - Spawn one fresh read-only reviewer subagent for the round.
    - If a fresh reviewer cannot be spawned, stop immediately; this workflow requires a fresh reviewer for every round.
    - Request the strongest appropriate reasoning tier for plan review, following `reasoning-budget.md`.
@@ -154,16 +124,14 @@ Inspect `git status --short` before editing:
    - Do not apply findings with `needs_user_decision`, `unsafe_to_auto_fix`, `residual_risk`, or `no_action`.
    - Stop before editing when any `blocker` or `material` finding requires a user decision or is unsafe to auto-fix.
    - Apply `minor` fixes only when needed to keep the plan coherent after a blocker/material fix.
-9. In `--approval-gate` mode, stay read-only with respect to the execution plan.
-   - Do not edit `tasks/execution-plan-<plan-key>.md`.
-   - Do not edit its linked implementation notes.
+9. In `--approval-gate` mode, keep both the plan and linked implementation notes read-only.
    - Write proposed fixes to `tasks/tmp/review-plan-<plan-key>.md`.
    - For each `blocker` or `material` finding, include the proposed replacement text, insertion point, or deletion in a form the user can review.
    - Stop after the first reviewer round that finds any `blocker` or `material` issue, because no plan edit has occurred and later rounds would not be reviewing a changed plan.
-   - Ask the user to approve the proposed fixes or request changes. When the user approves, apply still-valid proposed fixes or rerun against the current plan before editing.
+   - Set `pending_decision` to proposal approval and ask the user to approve or revise the proposed fixes.
    - If the first reviewer round finds no `blocker` or `material` issues, write a successful completion stamp.
 10. After default-mode edits, append round results and changed plan sections to the review log, then start a new fresh reviewer round.
-11. Stop successfully only after a post-edit fresh reviewer round finds no `blocker` or `material` issues.
+11. Stop successfully only when a fresh reviewer round on the latest inputs finds no `blocker` or `material` issues.
 12. Stop for churn when a round repeats the same finding without a stronger fix, reverses a prior fix without new evidence, or produces only local wording edits after the previous round already satisfied the fixed stop rule.
 13. If 8 rounds are reached while `blocker` or `material` findings remain, stop and report that the plan is not ready for implementation.
 14. End every run by appending the Review Plan Completion Stamp below to `tasks/tmp/review-plan-<plan-key>.md`.
@@ -218,9 +186,10 @@ The log is a workflow artifact, not a second plan. Keep it focused on issues, fi
 
 ## Review Plan Completion Stamp
 
-Every run must end the review log with this stamp. Downstream implementation must treat the stamp as a plan-review gate; a short risk note without this stamp is not a completed `$review-plan` run.
+End each run with one stamp using the fields below. Only the latest stamp for the reviewed inputs counts. Missing, incomplete or inconsistent evidence blocks readiness. A clean round leaves implementation approval pending. Return the decision and reviewed revisions to Deliver so it can update its run record.
 
-Required stamp fields:
+- `plan_revision`: reviewed content hash per Deliver, or unavailable.
+- `notes_revisions`: linked paths and reviewed hashes, none if unlinked, unavailable if missing.
 
 - `review_plan_complete`: `yes` only when the review loop completed successfully.
 - `plan_key`: the resolved plan key.
@@ -238,83 +207,9 @@ Required stamp fields:
 - `proposed_fixes_written`: integer count.
 - `execution_plan_edited`: `yes` or `no`.
 - `implementation_started`: must be `no`.
-- `ready_for_deliver_implementation`: `yes` only when `review_plan_complete: yes`, `reviewer_stop_gate: no_unresolved_blocker_or_material`, `fresh_reviewer_rounds >= 1`, and `implementation_started: no`.
-- `ready_for_implementation`: same value as `ready_for_deliver_implementation`; keep both fields so downstream gates can check either wording.
+- `ready_for_implementation`: `yes` only for `review_plan_complete: yes`, `stop_reason: clean_reviewer_round`, `reviewer_stop_gate: no_unresolved_blocker_or_material`, a fresh reviewer and council for every round, all objections dispositioned or inapplicable, no pending proposals and `implementation_started: no`.
 
-Successful default-mode stamp template:
-
-```text
-## Review Plan Completion Stamp
-
-review_plan_complete: yes
-plan_key: <plan-key>
-plan_path: tasks/execution-plan-<plan-key>.md
-approval_gate: no
-rounds_run: <n>
-fresh_reviewer_rounds: <n>
-fresh_council_rounds: <n>
-council_lanes_run: <lanes>
-rebuttal_rounds_run: <n>
-all_objections_dispositioned: yes
-stop_reason: clean_reviewer_round
-reviewer_stop_gate: no_unresolved_blocker_or_material
-safe_auto_fixes_applied: <n>
-proposed_fixes_written: 0
-execution_plan_edited: yes|no
-implementation_started: no
-ready_for_deliver_implementation: yes
-ready_for_implementation: yes
-```
-
-Successful `--approval-gate` clean stamp template:
-
-```text
-## Review Plan Completion Stamp
-
-review_plan_complete: yes
-plan_key: <plan-key>
-plan_path: tasks/execution-plan-<plan-key>.md
-approval_gate: yes
-rounds_run: 1
-fresh_reviewer_rounds: 1
-fresh_council_rounds: 1
-council_lanes_run: <lanes>
-rebuttal_rounds_run: <n>
-all_objections_dispositioned: yes|not_applicable
-stop_reason: clean_reviewer_round
-reviewer_stop_gate: no_unresolved_blocker_or_material
-safe_auto_fixes_applied: 0
-proposed_fixes_written: 0
-execution_plan_edited: no
-implementation_started: no
-ready_for_deliver_implementation: yes
-ready_for_implementation: yes
-```
-
-`--approval-gate` proposed-fixes stamp template:
-
-```text
-## Review Plan Completion Stamp
-
-review_plan_complete: no
-plan_key: <plan-key>
-plan_path: tasks/execution-plan-<plan-key>.md
-approval_gate: yes
-rounds_run: 1
-fresh_reviewer_rounds: 1
-fresh_council_rounds: 1
-council_lanes_run: <lanes>
-rebuttal_rounds_run: <n>
-all_objections_dispositioned: yes
-stop_reason: approval_gate_proposed_fixes
-reviewer_stop_gate: unresolved_blocker_or_material
-safe_auto_fixes_applied: 0
-proposed_fixes_written: <n>
-execution_plan_edited: no
-implementation_started: no
-ready_for_deliver_implementation: no
-ready_for_implementation: no
-```
+For pending proposals use `stop_reason: approval_gate_proposed_fixes`, `reviewer_stop_gate: unresolved_blocker_or_material`, `review_plan_complete: no` and `ready_for_implementation: no`. Every other unsuccessful stop also sets both completion and readiness to `no`.
 
 ## Output Contract
 
@@ -328,7 +223,7 @@ Final response must include:
 - safe plan fixes applied
 - proposed fixes written, when any
 - unresolved blockers, material issues, user decisions, or residual risk
-- completion stamp status, including `review_plan_complete`, `ready_for_deliver_implementation`, `ready_for_implementation`, `rounds_run`, and `fresh_reviewer_rounds`
+- completion stamp status, including `review_plan_complete`, `ready_for_implementation`, `rounds_run`, and `fresh_reviewer_rounds`
 - explicit confirmation that implementation code was not edited and implementation was not started
 
 Keep the final answer compact. Do not paste the full review log unless the user asks for it.

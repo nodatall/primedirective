@@ -7,48 +7,14 @@ Use `skills/shared/references/review/finding-disposition.md` when reporting mate
 
 See `skills/shared/references/contract-ownership.md` for shared contract ownership. This file owns review topology, prompt profile selection, review logs, and final review/finalization sequencing.
 
-## Step 1: Kickoff (task execution only)
+## Full-branch comparison
 
-Default branch-creation kickoff:
+For Deliver, legacy task execution and `$review-chain`, the parent chooses the branch and owns any Git actions. Review grants no write or publication authority. Other workflows retain their own scope.
 
-```text
-Please fetch the latest `origin/main` from github.
-We are going to work on task <task-id> in [tasks/tasks-plan-<plan-key>.md], using [tasks/prd-<plan-key>.md] and [tasks/tdd-<plan-key>.md] as planning context. If local `main` and `origin/main` differ in either direction, stop and ask before creating the feature branch. Otherwise, please create and switch to a new branch from `origin/main`. If the only uncommitted changes are those required planning artifacts for this plan, carry them onto the new branch and commit them there before implementation starts.
-```
-
-Current-branch kickoff for legacy task execution:
-
-```text
-Please fetch the latest `origin/main` from github.
-We are going to work on task <task-id> in [tasks/tasks-plan-<plan-key>.md], using [tasks/prd-<plan-key>.md] and [tasks/tdd-<plan-key>.md] as planning context. Keep the current branch. Do not create, switch, or rename branches. If the current branch is `main`, `master`, the resolved local base branch, or detached `HEAD`, stop and ask before implementation starts. If the only uncommitted changes are those required planning artifacts for this plan, commit them on the current branch before implementation starts.
-If the current branch already has an open PR, do not treat PR title/scope mismatch as a kickoff blocker. Continue locally, do not push or update that PR by default, and report the mismatch in the final handoff.
-```
-
-Default branch-creation operational translation:
-
-- `git fetch origin main`
-- Compare local `main` and `origin/main` after fetch.
-- If local `main` is missing, continue from `origin/main`.
-- If local `main` and `origin/main` differ in either direction, stop and ask before creating branch.
-- If the working tree is clean, create/switch the feature branch from `origin/main`.
-- If the only dirty files are `tasks/prd-<plan-key>.md`, `tasks/tdd-<plan-key>.md`, and `tasks/tasks-plan-<plan-key>.md` for the current plan, create/switch the feature branch from `origin/main`, carry those files onto the branch, and commit them before implementation starts.
-- If the working tree contains unrelated changes, stop and ask before creating branch.
-- Create/switch `nodatall/<short-task-name>` from `origin/main`.
-- If `main` is checked out elsewhere in another worktree, create branch directly from `origin/main`.
-
-Current-branch operational translation:
-
-- `git fetch origin main`
-- Identify the current branch with `git branch --show-current`.
-- Stop and ask if the current checkout is detached `HEAD`.
-- Stop and ask if the current branch is `main`, `master`, or the resolved local base branch.
-- Keep the current branch. Do not create, switch, or rename branches.
-- If the current branch already has an open PR, continue locally anyway. A PR title/scope mismatch is not a reason to stop before implementation.
-- Skip the local-`main` versus `origin/main` divergence gate because no new branch is being created from main.
-- If the working tree is clean, continue on the current branch.
-- If the only dirty files are `tasks/prd-<plan-key>.md`, `tasks/tdd-<plan-key>.md`, and `tasks/tasks-plan-<plan-key>.md` for the current plan, commit them on the current branch before implementation starts.
-- If other dirty files exist, inspect them before editing. Continue only when they are clearly current task work on the active branch; otherwise stop and ask before editing overlapping files.
-- Full-branch reviews and finalization still use `origin/main` as the branch base.
+1. Resolve `branch_base_ref` in order: explicit review comparison, repository instructions or configured base, then the selected remote's default (e.g. `git symbolic-ref refs/remotes/origin/HEAD`). Use a lower priority only if no higher choice was specified. Never guess from a branch name, feature upstream or current HEAD.
+2. Verify the chosen ref with `git rev-parse --verify --end-of-options "$branch_base_ref^{commit}"` and record the result as `branch_base_commit`. Use `git merge-base --all "$branch_base_commit" HEAD` to obtain a single `comparison_commit` for the branch diff. For an explicitly requested exact starting commit use that verified commit directly. Check that the resolved ref matches the intended source and the comparison includes the run’s commits. Missing, ambiguous, unrelated or incorrect targets block full review. Report the unresolved choice instead of substituting another ref.
+3. Record source, ref, both commits and reviewed HEAD in the log and pass them to every full reviewer. Verify these inputs before accepting review, including on resume. If the intended target, diff or reviewed state changed, refresh scope and review the changed state. Never silently switch bases.
+4. Review `git diff "$comparison_commit" HEAD`, staged and unstaged diffs, and relevant untracked files from `git status --short --untracked-files=all`. Distinguish pre-existing changes from authorized work.
 
 ## Review context for task-based work
 
@@ -66,7 +32,7 @@ Use the contract's `acceptance_checks` as the reviewer-facing behavior list. Tre
 Use one of these scopes for each review round:
 
 - `sub-task`: only the current sub-task delta since the last committed branch state, plus current uncommitted changes
-- `full-branch`: all branch changes compared to `origin/main`, including current uncommitted changes
+- `full-branch`: all branch changes under Full-branch comparison above
 
 Default scope rules:
 
@@ -421,7 +387,7 @@ Round behavior:
 Initialize each new log with:
 
 - `review_mode: task | ad-hoc`
-- `branch_base_ref: origin/main | HEAD`
+- `branch_base_ref: <verified ref> | HEAD`
 - `review_prompt_profile: codex-short | full-chain`
 - `review_round: 1`
 - `review_scope: sub-task | full-branch`
@@ -451,7 +417,7 @@ Per prompt entry include:
 Scope metadata rules:
 
 - For `sub-task` review rounds, set `branch_base_ref: HEAD` and record the exact sub-task ID being reviewed.
-- For `full-branch` review rounds, set `branch_base_ref: origin/main`.
+- For `full-branch` review rounds, include the verified Full-branch comparison above.
 
 Completion gates:
 
@@ -475,7 +441,7 @@ For `$review-chain` task or ad-hoc runs:
 - Do not create, rename, or switch branches.
 - Start at Prompt A.
 - Run the active prompt profile, treating Prompts G and H as conditional when not applicable.
-- Review scope is full branch diff vs `origin/main`, including uncommitted edits.
+- Use the verified `full-branch` scope for both modes.
 - Keep the review log when `--preserve-review-artifacts` is present.
 
 ## Automatic review behavior during execution
@@ -493,7 +459,7 @@ For one-shot execution only:
 - Do not run automatic per-sub-task review chains.
 - After all sub-tasks are complete and before finalization, run one review round in `full-branch` scope.
 - When subagents are available, execute that final `full-branch` review round in one fresh review subagent spawned by the main agent.
-- This final round must review the entire branch diff vs `origin/main`, including all committed sub-task work.
+- This final round must review the verified branch diff, including all committed sub-task work.
 - Unlike one-shot worker handoffs, final review must receive the full resolved planning context and still-relevant temp contracts so it can check global intent, cross-task coherence, and accepted risks.
 - Start final review scope discovery with concise commands such as `git diff --stat`, `git diff --name-only`, and targeted hunk reads. Do not re-dump every large diff or replay every historical focused test unless evidence is missing, stale, or contradicted.
 - Review the focused verification evidence recorded during the implementation loop, then run the strongest practical broad validation needed for final confidence.
@@ -506,50 +472,4 @@ For one-shot execution only:
 
 ## Step 9: Finalization
 
-```text
-Please pull the latest main from github and rebase. If this is task-based work, mark the task complete. When all tasks are complete, archive the PRD, TDD, and task plan into `tasks/archive/<yyyy-mm-dd>-<plan-key>/`, then open a pull request unless the current parent workflow explicitly documented an existing non-base branch exception. If this is ad-hoc work, skip task completion and open a pull request with ad-hoc scope notes.
-```
-
-Operational translation:
-
-- `git fetch origin main`
-- `git rebase origin/main`
-- Resolve conflicts and rerun relevant tests.
-- For task-based work, update checklist and relevant files.
-- Confirm the current branch is a dedicated feature branch, not `main`.
-- For one-shot task-based work, re-open `tasks/tasks-plan-<plan-key>.md` immediately before terminal handoff and confirm no unchecked sub-tasks remain anywhere in the file.
-- Treat this re-opened task-file check as a hard liveness gate, not as an invitation to summarize partial progress. If unchecked sub-tasks remain, return to execution immediately.
-- Treat user-visible recap patterns such as completed-item lists, passing-verify lists, "already started X", or "remaining unchecked work is Y" as terminal-style handoff attempts when they would be the last message before more execution. If unchecked sub-tasks remain, do not emit that recap; continue execution instead.
-- Treat any user-visible one-shot message before this Step 9 finalization completes as potentially terminal or stall-inducing. Do not emit mid-run progress updates; only interrupt the run early for a real blocker that requires explicit user action.
-- Treat "What Changed", "Validation", "Planning/Artifacts", "Sources used", and similar completion-shaped sections as final-handoff sections. They are invalid before final review, review remediation, task/archive updates, commits, and the hard finalization gate are complete.
-- If all checkboxes in task list are complete, archive:
-  - Create `tasks/archive/<yyyy-mm-dd>-<plan-key>/` using the local current date in ISO format (`YYYY-MM-DD`)
-  - `tasks/prd-<plan-key>.md`
-  - `tasks/tdd-<plan-key>.md`
-  - `tasks/tasks-plan-<plan-key>.md`
-- Run the hard finalization gate from `skills/shared/references/execution/finalization-gate.md`, including unchecked-task search, archive verification, final `git status --porcelain=v1`, and comparison against `tasks/tmp/finalization-baseline-<plan-key>.status`.
-- If archiving, checklist updates, cleanup, implementation, or tests created uncommitted changes, commit them before terminal handoff. Pre-existing dirty entries from the kickoff baseline may remain, but no new uncommitted run work may remain.
-- If the last user-visible message would only explain that final review, commit, PR creation, or finalization remains, suppress it and keep executing those closeout steps. That message is a failed terminal handoff unless an external blocker prevents continuation.
-- Push the feature branch to `origin` if it is not already published, for example with `git push -u origin <branch-name>`, unless the current parent workflow explicitly documented an existing non-base branch exception.
-- Open the pull request using the environment's native GitHub/PR integration when available, otherwise use a concrete CLI flow such as `gh pr create`, unless the current parent workflow explicitly documented an existing non-base branch exception.
-- Exception: a parent workflow may explicitly document that it started on an existing non-base branch and will not open a PR by default. In that case, final handoff may complete with branch name, commits, validation, review result, archive path, and working-tree status instead of a PR URL. This exception skips PR creation only; it does not skip commits, checklist completion, final review, archiving, validation, final status checks, or baseline comparison.
-- If the existing non-base branch already has an open PR, do not push to it, update it, or require its scope to match the new plan by default. Report any visible PR scope mismatch in the final handoff so the user can decide whether to push later, move the commits, or close/update the PR.
-- Include summary, test evidence, and known risks/follow-ups in the PR body.
-- Include material Agent-Loop Backprop proposals in the terminal handoff or PR body when they explain a defect that was fixed, a residual accepted risk, or a workflow patch candidate worth preserving.
-- Treat PR creation as a hard completion gate: do not produce the terminal handoff until a PR exists and its URL is available, unless a real blocker prevents PR creation or the current parent workflow explicitly documented an existing non-base branch exception.
-- Only after these steps, or a documented existing non-base branch exception path, may one-shot execution produce its terminal completion handoff.
-
-## Step 10: Post-Merge Branch Cleanup
-
-```text
-If the current work has already been merged into `main`, clean up the merged feature branch locally and on GitHub.
-```
-
-Operational translation:
-
-- `git fetch origin --prune`
-- Confirm the feature branch tip is reachable from `origin/main`.
-- Do not delete `main`, any currently checked out branch, any branch with unmerged local commits, or any branch tied to an open PR.
-- Delete the remote branch on GitHub with `git push origin --delete <branch>` when it still exists and is safe to remove.
-- Switch to `main` or another safe branch/worktree before deleting the local branch.
-- Delete the local merged branch with `git branch -d <branch>`.
+The parent execution workflow owns local commits, archive or requested cleanup, and `skills/shared/references/execution/finalization-gate.md`. Legacy task execution archives the completed PRD, TDD and tasks-plan together in `tasks/archive/<yyyy-mm-dd>-<plan-key>/`. Keep review evidence until finalization passes. Explicit review alone never starts execution, publication or branch cleanup.

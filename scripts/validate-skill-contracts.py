@@ -612,6 +612,21 @@ def validate_first_principles_adversarial_council(errors: list[str]) -> None:
             fail(errors, "PD-FIRST-PRINCIPLES-COUNCIL-README", f"README.md missing first-principles council token: {token}")
 
 
+def check_section(errors: list[str], code: str, text: str, heading: str, required: tuple[str, ...]) -> str:
+    """Check the named Markdown section, including its subheadings."""
+    text = re.sub(r"^```[^\n]*\n.*?^```[ \t]*$", "", text, flags=re.M | re.S)
+    level = len(heading) - len(heading.lstrip("#"))
+    match = re.search(rf"^{re.escape(heading)}\n(.*?)(?=^#{{1,{level}}} |\Z)", text, re.M | re.S)
+    section = match.group(1) if match else ""
+    if not section:
+        fail(errors, code, f"missing section {heading}")
+    else:
+        for token in required:
+            if token not in section:
+                fail(errors, code, f"{heading} missing {token}")
+    return section
+
+
 def validate_deliver_terminal_gate(errors: list[str]) -> None:
     deliver = (ROOT / "skills/deliver/SKILL.md").read_text()
     finalization_gate = (ROOT / "skills/shared/references/execution/finalization-gate.md").read_text()
@@ -619,240 +634,100 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
     deliver_agent = (ROOT / "skills/deliver/agents/openai.yaml").read_text()
     plan_format = (ROOT / "skills/deliver/references/plan-format.md").read_text()
 
-    deliver_branch_tokens = [
-        "git branch --show-current",
-        "If already on a non-base branch, keep that exact branch for planning, implementation, and resumed work.",
-        "Do not create, switch, or rename a branch or create another worktree unless the user explicitly asks.",
-        "Its name need not match `deliver/<plan-key>` or the current task.",
-        "Create a feature branch only when currently on `main`, `master`, or the repo's configured base/default branch",
-        "not from the current branch's upstream or a review comparison target",
-        "If the base is unknown, keep the current named branch.",
-        "On detached `HEAD`, stop and ask.",
-    ]
-    for token in deliver_branch_tokens:
-        if token not in deliver:
-            fail(errors, "PD-DELIVER-BRANCH", f"skills/deliver/SKILL.md missing branch-preservation rule: {token}")
+    protocol = (ROOT / "skills/shared/references/review/review-protocol.md").read_text()
+    check_section(errors, "PD-DELIVER-BRANCH", deliver, "### 1. Check The Repo And Branch", (
+        "git branch --show-current", "non-base branch", "worktree", "detached", "baseline", "review-protocol.md",
+    ))
+    check_section(errors, "PD-DELIVER-BRANCH", protocol, "## Full-branch comparison", (
+        "branch_base_ref", "branch_base_commit", "comparison_commit", "git rev-parse --verify",
+        "git merge-base --all", "git diff", "--untracked-files=all",
+    ))
+    if "origin/main" in protocol or re.search(r"git (?:push|rebase) |gh pr create", protocol):
+        fail(errors, "PD-DELIVER-BRANCH", "shared review must not assume main, publish or rebase")
 
-    deliver_tokens = [
-        "The normal order is: plan -> optional deep research -> optional Pro, Neon or Carbon analysis -> refine -> user review and approval -> implement -> validate -> final review -> archive -> commit -> finalize -> handoff.",
-        "Execution scope is the entire unchecked remainder of `tasks/execution-plan-<plan-key>.md`",
-        "plain-language deliver requests such as `deliver`, `refine it`, `implement deliver`, `deliver this`, `start deliver`, or `continue deliver`",
-        "Later messages such as `implement`, `implement deliver`, `implement the doc`, `implement this plan`, `go ahead`, `start`, `continue`, `finish it`, `do it`, or `ship it` approve or resume the active plan",
-        "A document with `Deliver implementation instruction:` routes back to Deliver.",
-        "The user does not need `$deliver execute <plan-path>`.",
-        "Deliver implementation instruction:",
-        "Optional frontend mockup: `tasks/ui-mockup-<plan-key>.html`",
-        "Treat `tasks/tasks-plan-<plan-key>.md`, `tasks/*-spec.md`, pasted checklists, and review notes as source material only.",
-        "Never implement from a tasks-plan, spec, or notes file.",
-        "After every useful commit or plan update, reopen the whole plan and start the next unchecked item.",
-        "After the final checkbox, continue directly through final review, authorized repairs, archive, closeout commit, and finalization.",
-        "review-deliver-final-<plan-key>.md",
-        "Skip final review only when a real blocker prevents it.",
-        "Commit the archive move and every final-review, checklist, cleanup, implementation, or validation edit before handoff.",
-        "Run the `$deliver` readable-plan path in `skills/shared/references/execution/finalization-gate.md` immediately before the final handoff.",
-        "Continue when any in-scope item remains unless a real blocker prevents it.",
-        "Use a fresh reviewer subagent by default when subagents are available.",
-        "assign one worker by default when workers are available",
-        "Do not mention whether reviewers or workers were used unless it creates a real blocker or residual risk.",
-        "Supported modifiers:",
-        "`--deep-research`",
-        "`--pro-analysis`",
-        "`--fast`",
-        "`--fast` skips only the first plan-review pause. It does not skip any other part of this order.",
-        "**Fast:** `$deliver --fast` follows the same path, treats the refined plan as approved scope, and starts implementation without the first plan-review pause.",
-        "Do not launch a review app or external viewer.",
-        "Normal mode: link `tasks/execution-plan-<plan-key>.md` and ask the user to review it directly.",
-        "Still stop for:",
-        "With `--deep-research`, use `skills/shared/references/planning/deep-research.md`.",
-        "tasks/tmp/research-plan-<plan-key>.md",
-        "Deep Research Summary",
-        "Do not continue to Pro analysis, refinement, review, or implementation until the memo has its exact Deep Research Completion Stamp",
-        "With `--pro-analysis`, use `skills/shared/references/analysis/pro-browser-analysis.md`.",
-        "With `--neon-analysis` or `--carbon-analysis`, use `skills/deliver/references/model-analysis.md`.",
-        "tasks/tmp/neon-analysis-<plan-key>.md",
-        "tasks/tmp/carbon-analysis-<plan-key>.md",
-        "tasks/tmp/pro-analysis-<plan-key>.md",
-        "Pro Findings Summary",
-        "Do not refine, review, or implement until the required browser evidence and synthesis fields are complete",
-    ]
-    for token in deliver_tokens:
-        if token not in deliver:
-            fail(errors, "PD-DELIVER-TERMINAL-GATE", f"skills/deliver/SKILL.md missing terminal-gate token: {token}")
-
-    deliver_refined_tokens = [
-        "For normal planning, create or reuse the canonical execution plan and put `Deliver implementation instruction:` at the very bottom.",
-        "Keep the main plan high-level and readable.",
-        "Default to the shortest sufficient plan, with no review-request boilerplate or automatic technical appendix.",
-        "Every refinement round must apply the Plain-Language Review in `skills/deliver/references/plan-format.md` to the whole plan",
-        "Difficulty understanding the plan is a material issue.",
-        "Unnecessary length is also a material issue.",
-        "Optional implementation notes: `tasks/implementation-notes-<plan-key>.md`",
-        "Create or update the notes before removing those details from the plan.",
-        "On resume, reopen the plan and its linked implementation notes before repeating discovery",
-        "Give each refinement reviewer the plan and its linked implementation notes.",
-        "Read the relevant linked implementation notes before implementing each item",
-        "Move `tasks/implementation-notes-<plan-key>.md`, when present, into the same archive directory.",
-        "verify that the archived plan's implementation references still resolve.",
-        "Fix it and rereview before requesting approval or starting `--fast` implementation",
-        "no material scope, execution, or readability issue",
-        "unresolved implementation-changing `Open question:` checkboxes",
-        "At the normal plan-review gate, link the plan, say whether refinement finished, list unresolved implementation-changing `Open question:` items",
-        "Stop and list any implementation-changing `Open question:` instead of starting work.",
-    ]
-    for token in deliver_refined_tokens:
-        if token not in deliver:
-            fail(errors, "PD-DELIVER-REFINED-PLAN", f"skills/deliver/SKILL.md missing refined-plan token: {token}")
-
-    plan_format_tokens = [
-        "Apply `skills/shared/references/plain-language.md`, the same writing rules used by `$plain-language`, to the entire plan.",
-        "## Plain-Language Review",
-        "Default to the shortest sufficient plan:",
-        "Run a cut pass on every draft and refinement",
-        "## Linked Implementation Notes",
-        "Implementation notes: [implementation-notes-<plan-key>.md](implementation-notes-<plan-key>.md)",
-        "Reuse and link an existing authoritative guide",
-        "No companion is needed when there are no useful technical findings to retain.",
-        "Keep source links, the date checked, and whether each finding was documented, locally verified, or still needs a live check.",
-        "The execution plan controls scope.",
-        "Preserve useful researched implementation details in linked notes before removing them from the plan.",
-        "Delete filler rather than relocating it.",
-        "Check that linked implementation notes retain useful source findings, resolve from the plan, and agree with its scope.",
-        "Do not add a technical appendix by default.",
-        "Keep the review request in the chat handoff, not in the plan.",
-        "Do not add checkboxes for routine Deliver refinement, final review, archive movement, commits, or finalization.",
-        "Give each checkbox one understandable outcome.",
-        "Keep scope, settled decisions, exact limits, acceptance criteria, stop conditions, and implementation-changing `Open question:` items visible in plain words.",
-        "Simplifying must not delete, weaken, or postpone them.",
-        "Keep each requirement in one place; use short references where later steps depend on it.",
-        "Do not put planning work inside a refined execution plan.",
-        "Keep only the work the user currently wants. Delete removed scope.",
-        "Record the chosen contract, shape, policy, acceptance criteria, and any remaining explicit `Open question:` before implementation.",
-        "Do not disguise missing decisions as work items such as `Define...`, `Decide...`, `Determine...`, `Plan...`, `Figure out...`, or `Clarify...`",
-        "If a decision would change implementation, write it as an `Open question:` checkbox and stop for review.",
-        "Implementation-changing open questions block implementation.",
-        "say they must be resolved or explicitly deferred.",
-        "When asked to implement this doc, load the `$deliver` skill, use this file as the approved execution plan, scan every checkbox, and continue through final review, archive movement, commit, and finalization before the final handoff.",
-    ]
-    for token in plan_format_tokens:
-        if token not in plan_format:
-            fail(errors, "PD-DELIVER-PLAN-FORMAT", f"skills/deliver/references/plan-format.md missing refined-plan token: {token}")
+    check_section(errors, "PD-DELIVER-APPROVAL", deliver, "## Approval And Resume", (
+        "review-deliver-final-<plan-key>.md", "pending_decision", "plan_revision", "notes_revisions",
+        "artifact_inventory", "options", "--fast", "$review-plan", "ready_for_implementation: yes",
+        "rebase", "push", "$ship-branch",
+    ))
+    check_section(errors, "PD-DELIVER-REFINED-PLAN", deliver, "### 4. Refine And Get Approval", (
+        "Plain-Language Review", "linked implementation notes", "Open question:", "--fast", "$review-plan",
+    ))
+    gates = check_section(errors, "PD-DELIVER-TERMINAL-GATE", deliver, "### 3. Run Optional Gates", (
+        "--deep-research", "research-plan-<plan-key>.md", "evidence_bar_met: yes",
+        "--pro-analysis", "pro-analysis-<plan-key>.md", "pro_synthesis_complete: yes",
+        "--neon-analysis", "--carbon-analysis", "references/model-analysis.md",
+    ))
+    check_section(errors, "PD-DELIVER-MODEL-ANALYSIS", deliver, "## Files", (
+        "tasks/tmp/neon-analysis-<plan-key>.md", "tasks/tmp/carbon-analysis-<plan-key>.md",
+    ))
+    if gates.find("evidence_bar_met: yes") > gates.find("pro_synthesis_complete: yes"):
+        fail(errors, "PD-DELIVER-TERMINAL-GATE", "research must precede Pro analysis")
+    check_section(errors, "PD-DELIVER-TERMINAL-GATE", deliver, "### 7. Run Final Review", (
+        "review-protocol.md", "comparison commit", "full-branch", "rereview-scope-record.md",
+    ))
+    check_section(errors, "PD-DELIVER-TERMINAL-GATE", deliver, "### 8. Archive And Finalize", (
+        "--no-artifacts", "tasks/archive/", "execution-plan-<plan-key>.md", "implementation-notes-<plan-key>.md",
+        "ui-mockup-<plan-key>.html", "finalization-gate.md", "unchecked",
+    ))
+    check_section(errors, "PD-DELIVER-PLAN-FORMAT", plan_format, "## Refined Execution Plan", (
+        "skills/shared/references/plain-language.md", "Open question:", "Deliver implementation instruction:",
+    ))
+    check_section(errors, "PD-DELIVER-PLAN-FORMAT", plan_format, "## Plain-Language Review", (
+        "cut pass", "acceptance criteria", "stop conditions", "linked implementation notes",
+    ))
+    check_section(errors, "PD-DELIVER-PLAN-FORMAT", plan_format, "## Linked Implementation Notes", (
+        "](implementation-notes-<plan-key>.md)", "authoritative guide", "source links",
+    ))
 
     plan_template = re.search(r"```md\n(.*?)\n```", plan_format, re.DOTALL)
-    implementation_footer = (
-        "Deliver implementation instruction:\n"
-        "When asked to implement this doc, load the `$deliver` skill, use this file as the approved execution plan, "
-        "scan every checkbox, and continue through final review, archive movement, commit, and finalization before the final handoff."
-    )
     if plan_template is None:
         fail(errors, "PD-DELIVER-PLAN-TEMPLATE", "Deliver plan format is missing its Markdown template")
     else:
         template = plan_template.group(1).strip()
-        if not template.endswith(implementation_footer) or template.count("Deliver implementation instruction:") != 1:
-            fail(errors, "PD-DELIVER-PLAN-TEMPLATE", "Deliver plan template must end with exactly one implementation footer")
+        footer = template.split("Deliver implementation instruction:\n")
+        if (len(footer) != 2 or "\n" in footer[1] or "`$deliver`" not in footer[1]
+                or "authorized" not in footer[1] or "approved execution plan" in footer[1]):
+            fail(errors, "PD-DELIVER-PLAN-TEMPLATE", "end the template with one conditional Deliver footer")
         for boilerplate in ("Please review this before I start", "Tell me what is wrong, missing, or out of order", "Fast mode note:"):
             if boilerplate in template:
                 fail(errors, "PD-DELIVER-PLAN-TEMPLATE", "Keep review and mode boilerplate in chat, not the plan template")
 
     pro_reference = (ROOT / "skills/shared/references/analysis/pro-browser-analysis.md").read_text()
     task_file_contract = (ROOT / "skills/shared/references/execution/task-file-contract.md").read_text()
-    pro_deliver_reference_tokens = [
-        "$deliver --pro-analysis",
-        "$deliver --deep-research --pro-analysis",
-        "The Pro browser gate requires a visible, selected Pro reasoning state before submission.",
-        "`split-controls`: record the visible selected model label, verify that the selected reasoning or effort label is `Pro`, and, when a `Power` control exposes an ordinal, verify that it is at its maximum position, such as `5 of 5`.",
-        "`Extra High` at `4 of 5` is a lower, actionable state, not evidence that Pro is unavailable.",
-        "Discover the control by semantic role, accessible name and value, selected state, and proximity to the composer",
-        "Before submission, close the picker when necessary and verify that the qualifying state persists in the composer.",
-        "a model name containing `Pro` without selected-state evidence",
-        "a maximum ordinal without selected `Pro` semantics does not qualify.",
-        "Chrome automation means the Chrome plugin/control-chrome path against the user's installed Chrome profile",
-        "Do not use the in-app Browser plugin or standalone Playwright MCP surface as the Pro path",
-        "If the first visible browser target is blank, `about:blank`, an empty new tab, or a non-ChatGPT page, do not treat that as an unavailable browser path.",
-        "Set `pro_model_selected: yes` only after a qualifying `legacy-combined` or `split-controls` state is verified.",
-        "The stamp field name is retained for compatibility; it certifies the selected Pro reasoning state",
-        "For `$deliver --pro-analysis`, the readable execution plan must already exist as `tasks/execution-plan-<plan-key>.md`.",
-        "When `$deliver --deep-research --pro-analysis` is active, the gate is hard:",
-        "For `$deliver --pro-analysis`, write `tasks/tmp/pro-analysis-<plan-key>.md`",
-        "Include relevant linked implementation notes in the selected plan context.",
-        "For `$deliver --pro-analysis`, apply the synthesized findings to the readable execution plan and its linked implementation notes as appropriate before refinement and either user review or `--fast` implementation",
-        "retain them there before any cleanup of the temporary Pro-analysis memo.",
-    ]
-    for token in pro_deliver_reference_tokens:
-        if token not in pro_reference:
-            fail(errors, "PD-DELIVER-PRO-ANALYSIS", f"skills/shared/references/analysis/pro-browser-analysis.md missing deliver pro-analysis token: {token}")
+    check_section(errors, "PD-DELIVER-PRO-ANALYSIS", pro_reference, "## Browser Driver", (
+        "Chrome", "Computer Use", "about:blank", "https://chatgpt.com/", "Playwright", "pro_synthesis_complete",
+    ))
+    check_section(errors, "PD-DELIVER-PRO-ANALYSIS", pro_reference, "## Pro Selection Gate", (
+        "legacy-combined", "split-controls", "`Pro Extended`", "`Extended Pro`", "`Power`",
+        "maximum", "`5 of 5`", "`Extra High`", "`4 of 5`", "Computer Use", "pro_model_selected: yes",
+    ))
+    check_section(errors, "PD-DELIVER-PRO-ANALYSIS-README", readme, "## Optional ChatGPT Pro Analysis", (
+        "`Pro Extended`", "`Extended Pro`", "`Power`", "`5 of 5`", "`Extra High`", "`4 of 5`",
+        "Computer Use", "pro_synthesis_complete: yes",
+    ))
+    if re.search(r"only when (?:a )?visible (?:ChatGPT )?model label", pro_reference, re.I):
+        fail(errors, "PD-DELIVER-PRO-ANALYSIS", "do not restore a model-label-only Pro gate")
+    check_section(errors, "PD-DELIVER-PRO-ANALYSIS", pro_reference, "## Deliver Gates", (
+        "$deliver --deep-research --pro-analysis", "evidence_bar_met: yes", "tasks/execution-plan-<plan-key>.md",
+        "linked implementation notes", "tasks/tmp/pro-analysis-<plan-key>.md", "pro_synthesis_complete: yes",
+    ))
     deep_reference = (ROOT / "skills/shared/references/planning/deep-research.md").read_text()
-    for token in [
-        "For `$deliver`, use `skills/deliver/references/plan-format.md` to place adopted findings.",
-        "changes the `$deliver` execution plan or its linked implementation notes",
-        "identify any linked implementation-note paths and sections changed in the Finding-to-Artifact Delta.",
-        "preserve useful verified implementation mechanics in the linked durable implementation notes before deleting the temporary research memo",
-    ]:
+    for token in ("skills/deliver/references/plan-format.md", "linked implementation notes", "Finding-to-Artifact Delta"):
         if token not in deep_reference:
-            fail(errors, "PD-DELIVER-IMPLEMENTATION-NOTES", f"skills/shared/references/planning/deep-research.md missing notes-preservation token: {token}")
-    stale_pro_gate_tokens = [
-        "The Pro browser gate requires a visible ChatGPT model label of `Pro Extended` or `Extended Pro` before submission.",
-        "Set `pro_model_selected: yes` only when the visible selected label was `Pro Extended` or `Extended Pro`.",
-    ]
-    for token in stale_pro_gate_tokens:
-        if token in pro_reference:
-            fail(errors, "PD-DELIVER-PRO-ANALYSIS", f"skills/shared/references/analysis/pro-browser-analysis.md still contains stale exact-label gate: {token}")
-    pro_readme_tokens = [
-        "the legacy combined labels `Pro Extended` or `Extended Pro` qualify.",
-        "In split controls, a separate selected `Pro` effort qualifies; when a `Power` control exposes an ordinal, it must be at its accessible maximum such as `5 of 5`.",
-        "`Extra High` at `4 of 5` is the control entry point one step below Pro",
-        "use Computer Use against the same Chrome window and verify that the selected state persists before submitting.",
-    ]
-    for token in pro_readme_tokens:
-        if token not in readme:
-            fail(errors, "PD-DELIVER-PRO-ANALYSIS-README", f"README.md missing Pro-analysis token: {token}")
-    deliver_task_contract_tokens = [
-        "`--deep-research` is valid with `$first-principles-mode`, `$deliver`, and legacy planning flows that explicitly support it",
-        "`--pro-analysis` is valid with `$first-principles-mode`, `$deliver`, and `$repo-sweep`",
-    ]
-    for token in deliver_task_contract_tokens:
-        if token not in task_file_contract:
-            fail(errors, "PD-DELIVER-PRO-ANALYSIS", f"skills/shared/references/execution/task-file-contract.md missing deliver analysis token: {token}")
-
-    readme_tokens = [
-        "`deliver` | Use `$deliver` for the main planning, implementation, and review workflow.",
-        "one readable execution plan refined right away",
-        "runs web-backed deep research when requested",
-        "asks the user to review the Markdown plan file unless `--fast` is present",
-        "For frontend-facing plans, it creates a simple linked HTML mockup before approval",
-        "Use bare `$deliver`, `refine`, or `plan`: keep the active checklist in `tasks/execution-plan-<plan-key>.md`, refine it, and ask the user to review the Markdown file before approving implementation unless `--fast` is present.",
-        "`--fast`: skip only the initial plan-review pause after refinement, then start implementation immediately",
-        "`--deep-research`: run web-backed operator/current-practice research after the readable execution plan exists",
-        "`--deep-research --pro-analysis`: run deep research first, apply adopted findings to the execution plan, then run ChatGPT Pro against the researched plan before refinement.",
-        "$deliver --pro-analysis",
-        "$deliver --deep-research --pro-analysis",
-    ]
-    for token in readme_tokens:
-        if token not in readme:
-            fail(errors, "PD-DELIVER-README", f"README.md missing deliver token: {token}")
-
-    deliver_agent_tokens = [
-        "Use $deliver",
-        "run --deep-research and --pro-analysis when requested",
-        "wait for my approval unless I use --fast",
-        "implement, validate, review, archive, commit, and finalize the approved work",
-    ]
-    for token in deliver_agent_tokens:
+            fail(errors, "PD-DELIVER-IMPLEMENTATION-NOTES", f"deep-research.md missing {token}")
+    check_section(errors, "PD-DELIVER-PRO-ANALYSIS", task_file_contract, "## Modifier Ownership", (
+        "--deep-research", "--pro-analysis", "$deliver", "$first-principles-mode", "$repo-sweep",
+    ))
+    check_section(errors, "PD-DELIVER-README", readme, "### `$deliver`", (
+        "--fast", "--no-artifacts", "--deep-research --pro-analysis", "implementation approval", "local commits",
+    ))
+    for token in ("$deliver", "--deep-research", "--pro-analysis", "--fast", "--no-artifacts", "approval"):
         if token not in deliver_agent:
-            fail(errors, "PD-DELIVER-AGENT-PROMPT", f"skills/deliver/agents/openai.yaml missing deliver prompt token: {token}")
-
-    finalization_tokens = [
-        "Portable hard gate for `$deliver` and legacy task-artifact execution.",
-        "review-deliver-final-<plan-key>.md",
-        "execution-plan-<plan-key>.md",
-        "For `$deliver`, the scan covers the entire readable execution plan",
-    ]
-    for token in finalization_tokens:
+            fail(errors, "PD-DELIVER-AGENT-PROMPT", f"Deliver default prompt missing {token}")
+    for token in ("review-deliver-final-<plan-key>.md", "execution-plan-<plan-key>.md", "$deliver", "--no-artifacts"):
         if token not in finalization_gate:
-            fail(
-                errors,
-                "PD-DELIVER-FINALIZATION-GATE",
-                f"skills/shared/references/execution/finalization-gate.md missing deliver gate token: {token}",
-            )
+            fail(errors, "PD-DELIVER-FINALIZATION-GATE", f"finalization-gate.md missing {token}")
 
 
 def validate_review_plan_contract(errors: list[str]) -> None:
@@ -865,112 +740,49 @@ def validate_review_plan_contract(errors: list[str]) -> None:
     readme = (ROOT / "README.md").read_text()
     deliver = (ROOT / "skills/deliver/SKILL.md").read_text()
 
-    skill_tokens = [
-        "name: review-plan",
-        "skills/deliver/references/plan-format.md",
-        "Failure of Deliver's Plain-Language Review is also `material`",
-        "to the whole plan in every round, including after technical findings are applied.",
-        "`tasks/implementation-notes-<plan-key>.md` for the same active plan",
-        "Other linked authoritative guides are read-only evidence.",
-        "Read linked implementation notes needed for the review.",
-        "Supports `--approval-gate`",
-        "tasks/execution-plan-<plan-key>.md",
-        "tasks/tmp/review-plan-<plan-key>.md",
-        "first-principles adversarial council",
-        "internal adversarial conversation",
-        "Use 3-5 independent lanes",
-        "Run two rebuttal rounds by default.",
-        "Run a third rebuttal round only when",
-        "Preserve serious minority risks",
-        "auto-fix is the default",
-        "`--approval-gate`",
-        "apply the review-plan fixes",
-        "Use an explicit user-provided path such as `tasks/execution-plan-<plan-key>.md` when present.",
-        "Use the visible, attached, referenced, or current-thread `$deliver` execution plan when one is active.",
-        "If the user is approving proposed fixes from a prior `--approval-gate` run",
-        "apply still-valid proposed fixes or rerun against the current plan before editing",
-        "## Retention And Cleanup",
-        "After successful downstream `$deliver` final review and finalization, delete the completed review-plan log",
-        "never edit implementation code",
-        "must not start implementation",
-        "Stop when a fresh reviewer round finds no `blocker` or `material` issues.",
-        "8` is the hard maximum round count",
-        "review_plan_complete",
-        "fresh_council_rounds",
-        "fresh_reviewer_rounds",
-        "reviewer_stop_gate",
-        "all_objections_dispositioned",
-        "ready_for_implementation",
-    ]
-    for token in skill_tokens:
-        if token not in review_plan:
-            fail(errors, "PD-REVIEW-PLAN", f"skills/review-plan/SKILL.md missing token: {token}")
+    resolution = check_section(errors, "PD-REVIEW-PLAN-RESOLUTION", review_plan, "## Plan Resolution", (
+        "tasks/execution-plan-<plan-key>.md", "plan-key=<plan-key>", "current-thread", "tasks/archive/**",
+    ))
+    order = ["explicit", "plan-key=<plan-key>", "current-thread", "exactly one", "more than one"]
+    positions = [resolution.find(token) for token in order]
+    if -1 in positions or positions != sorted(positions):
+        fail(errors, "PD-REVIEW-PLAN-RESOLUTION", "resolve path, key, thread, then inference or ambiguity")
 
-    def section(heading: str) -> str:
-        match = re.search(rf"^## {re.escape(heading)}\n(.*?)(?:\n## |\Z)", review_plan, re.S | re.M)
-        return match.group(1) if match else ""
-
-    plan_resolution = section("Plan Resolution")
-    resolution_order = [
-        "Use an explicit user-provided path such as `tasks/execution-plan-<plan-key>.md` when present.",
-        "Use `plan-key=<plan-key>` when provided.",
-        "Use the visible, attached, referenced, or current-thread `$deliver` execution plan when one is active.",
-        "If exactly one active execution plan exists, infer its `plan-key`.",
-        "If more than one active execution plan exists, stop and ask for `plan-key=<plan-key>`.",
-    ]
-    resolution_positions = [plan_resolution.find(token) for token in resolution_order]
-    if any(position < 0 for position in resolution_positions) or resolution_positions != sorted(resolution_positions):
-        fail(errors, "PD-REVIEW-PLAN-RESOLUTION", "skills/review-plan/SKILL.md must resolve explicit path, then plan-key, then current-thread plan, then inference/ambiguity")
-
-    approval_gate_match = re.search(r"^9\. In `--approval-gate` mode.*?(?:\n10\. |\n## )", review_plan, re.S | re.M)
-    approval_gate = approval_gate_match.group(0) if approval_gate_match else ""
-    approval_gate_tokens = [
-        "Do not edit `tasks/execution-plan-<plan-key>.md`.",
-        "Do not edit its linked implementation notes.",
-        "Write proposed fixes to `tasks/tmp/review-plan-<plan-key>.md`.",
-        "Ask the user to approve the proposed fixes or request changes.",
-        "When the user approves, apply still-valid proposed fixes or rerun against the current plan before editing.",
-    ]
-    for token in approval_gate_tokens:
-        if token not in approval_gate:
-            fail(errors, "PD-REVIEW-PLAN-APPROVAL-GATE", f"skills/review-plan/SKILL.md approval gate missing behavior token: {token}")
-
-    workflow_text = section("Workflow")
-    scope_text = section("Scope Boundaries")
-    retention_text = section("Retention And Cleanup")
-    for token in ["implementation source code", "tests", "migrations", "README or shared contract references"]:
-        if token not in scope_text:
-            fail(errors, "PD-REVIEW-PLAN-NO-IMPLEMENTATION", f"skills/review-plan/SKILL.md scope boundary missing forbidden edit target: {token}")
-    if "start implementation" in workflow_text and "must not start implementation" not in workflow_text:
-        fail(errors, "PD-REVIEW-PLAN-NO-IMPLEMENTATION", "skills/review-plan/SKILL.md workflow may allow implementation start")
-    for token in [
-        "the run stopped with unresolved blocker or material findings",
-        "`--approval-gate` wrote proposed fixes that have not been applied or rejected",
-        "After successful downstream `$deliver` final review and finalization, delete the completed review-plan log",
-    ]:
-        if token not in retention_text:
-            fail(errors, "PD-REVIEW-PLAN-RETENTION", f"skills/review-plan/SKILL.md retention section missing behavior token: {token}")
-
-    readme_tokens = [
-        "`review-plan` | Use `$review-plan [plan-key=<plan-key>]`",
-        "Use `$review-plan` when an active `$deliver` execution plan should get an adversarial first-principles council pass before implementation.",
-        "### `$review-plan`",
-        "Runs an adversarial first-principles council loop over one active `$deliver` execution plan.",
-        "it may edit `tasks/execution-plan-<plan-key>.md`, but it must not edit implementation code or start implementation",
-        "`--approval-gate`: run the same review loop read-only",
-    ]
-    for token in readme_tokens:
-        if token not in readme:
-            fail(errors, "PD-REVIEW-PLAN-README", f"README.md missing review-plan token: {token}")
-
-    deliver_tokens = [
-        "skills/review-plan/SKILL.md",
-        "route it through `$review-plan`",
-        "Remove `tasks/tmp/review-plan-<plan-key>.md` after a completed `$review-plan` with no unresolved risk",
-    ]
-    for token in deliver_tokens:
+    check_section(errors, "PD-REVIEW-PLAN-NO-IMPLEMENTATION", review_plan, "## Scope Boundaries", (
+        "tasks/execution-plan-<plan-key>.md", "tasks/implementation-notes-<plan-key>.md",
+        "tasks/tmp/review-plan-<plan-key>.md", "--approval-gate", "implementation source code", "tests",
+        "migrations", "README or shared contract references", "approve implementation separately",
+    ))
+    check_section(errors, "PD-REVIEW-PLAN-APPROVAL-GATE", review_plan, "## Workflow", (
+        "pending_decision", "--approval-gate", "proposal revisions", "read-only", "fresh reviewer",
+        "first-principles adversarial council", "rebuttal", "Plain-Language Review", "8 rounds",
+        "safe_auto_fix", "needs_user_decision", "unsafe_to_auto_fix",
+    ))
+    check_section(errors, "PD-REVIEW-PLAN-RETENTION", review_plan, "## Retention And Cleanup", (
+        "--approval-gate", "proposed fixes", "unresolved", "finalization", "preservation",
+    ))
+    stamp = check_section(errors, "PD-REVIEW-PLAN", review_plan, "## Review Plan Completion Stamp", (
+        "approval_gate_proposed_fixes", "clean_reviewer_round", "no_unresolved_blocker_or_material",
+        "review_plan_complete: no", "ready_for_implementation: no", "implementation_started: no",
+    ))
+    fields = re.findall(r"^- `([a-z_]+)`:", stamp, re.M)
+    for field in (
+        "plan_key", "plan_path", "plan_revision", "notes_revisions", "approval_gate", "rounds_run",
+        "fresh_reviewer_rounds", "fresh_council_rounds", "all_objections_dispositioned", "stop_reason",
+        "reviewer_stop_gate", "implementation_started", "review_plan_complete", "ready_for_implementation",
+        "council_lanes_run", "rebuttal_rounds_run", "safe_auto_fixes_applied", "proposed_fixes_written",
+        "execution_plan_edited",
+    ):
+        if fields.count(field) != 1:
+            fail(errors, "PD-REVIEW-PLAN", f"expected one stamp definition for {field}")
+    if "ready_for_deliver_implementation" in review_plan:
+        fail(errors, "PD-REVIEW-PLAN", "use only ready_for_implementation for readiness")
+    check_section(errors, "PD-REVIEW-PLAN-README", readme, "### `$review-plan`", (
+        "--approval-gate", "tasks/tmp/review-plan-<plan-key>.md", "implementation",
+    ))
+    for token in ("skills/review-plan/SKILL.md", "tasks/tmp/review-plan-<plan-key>.md", "ready_for_implementation: yes"):
         if token not in deliver:
-            fail(errors, "PD-REVIEW-PLAN-DELIVER", f"skills/deliver/SKILL.md missing review-plan token: {token}")
+            fail(errors, "PD-REVIEW-PLAN-DELIVER", f"Deliver missing {token}")
 
     forbidden_skill_patterns = [
         "continue directly into implementation",
