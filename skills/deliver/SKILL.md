@@ -59,7 +59,7 @@ Commit locally by default on new and existing branches. Require explicit user au
 
 For a fixed, approved execution plan or fixed remediation packet, resume at implementation without refining again. Packet approval authorizes only its fixed repairs.
 
-Accept an earlier full review only through the fixed packet attestation in `skills/shared/references/review/review-protocol.md`. Otherwise require the ordinary fresh full review.
+Accept an earlier full review only through the fixed packet attestation in `skills/shared/references/review/review-protocol.md`. Check its coverage against current Local review rules before reusing results. Otherwise require the ordinary fresh full review.
 
 Return to refinement only after a material plan change or when implementation evidence exposes a blocking contradiction.
 
@@ -180,7 +180,7 @@ After implementation starts, stop only for a required user decision, a missing e
 
 ### 7. Run Final Review
 
-Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Pass the verified comparison commit and current execution plan to the reviewer. Complete the run log’s `deliver-final` block as you go. Keep the log through finalization.
+Follow `skills/shared/references/review/review-protocol.md` and `skills/shared/references/review/finding-disposition.md`. Apply [Local review rules](../shared/references/review/review-protocol.md#local-review-rules) before each review and rereview. Pass the verified comparison commit, current execution plan and applicable rules to the reviewer. Complete the run log’s `deliver-final` block as you go. Keep the log through finalization.
 
 Require one fresh full-branch review, subject to the fixed packet rule above. Use an independent reviewer when available. On a host without delegation, run the full protocol separately and disclose self-review. Stop if a requested gate requires independence and no independent reviewer is available. Fix authorized, verified, in-scope findings, rerun the affected checks, and update the plan.
 
@@ -210,5 +210,7 @@ At the normal plan-review gate, link the plan, say whether refinement finished, 
 With `--fast`, report the skipped initial pause and honor remaining decisions under Approval And Resume.
 
 Write the final handoff only from evidence that passed finalization. Include the archived plan (or cleanup result with `--no-artifacts`), completed work, relevant commits and validation, final-review result and material findings, skipped checks, blockers, residual risk, branch or PR state, and final working-tree status.
+
+Include the Local review rules results when present, even after `--no-artifacts` cleanup.
 
 Do not claim completion until every in-scope checkbox is done or the user explicitly deferred it, focused validation ran, and final review completed.

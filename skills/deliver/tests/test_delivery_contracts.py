@@ -32,6 +32,12 @@ pending_decision
             ("deliver/references/no-artifacts.md", "skills/shared/references/execution/finalization-gate.md", "PD-DELIVER-CLEANUP"),
             ("deliver/references/worker-packet.md", "../SKILL.md#6-verify-each-change", "PD-DELIVER-VERIFICATION"),
             ("deliver/SKILL.md", "skills/deliver/references/worker-packet.md", "PD-DELIVER-VERIFICATION"),
+            ("shared/references/review/review-protocol.md", ".local/review-rules.md", "PD-LOCAL-REVIEW-RULES"),
+            ("shared/references/review/review-protocol.md", "git worktree list", "PD-LOCAL-REVIEW-RULES"),
+            ("deliver/SKILL.md", "#local-review-rules", "PD-LOCAL-REVIEW-RULES"),
+            ("review-chain/SKILL.md", "#local-review-rules", "PD-LOCAL-REVIEW-RULES"),
+            ("deliver/SKILL.md", "Local review rules", "PD-LOCAL-REVIEW-RULES"),
+            ("review-chain/SKILL.md", "Local review rules", "PD-LOCAL-REVIEW-RULES"),
         ):
             with self.subTest(file=file, omitted=omitted):
                 path = ROOT / "skills" / file

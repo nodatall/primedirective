@@ -206,6 +206,12 @@ Runs explicit branch or task-scoped review without starting a repo-wide sweep.
 
 It includes bounded adversarial-prior checks, but remains report-first by default. During the review, it assumes a bug may exist and there may be a smaller safe delta. The checks require evidence, a verification pivot, or `no action` with falsifying evidence instead of inventing a finding.
 
+#### Local review rules
+
+Put project-specific checks in `.local/review-rules.md` in the main checkout. Keep the file out of Git, for example with a `/.local/review-rules.md` entry in the repository's local Git exclude file. Linked worktrees use that same file unless they have their own. Use short names and describe what should happen, such as “Retry an import and verify the total stays the same.”
+
+All `$deliver` modes and `$review-chain` apply relevant checks during normal reviews and after fixes. The summary names what was checked, what failed and what could not be verified. Edit the file to update future reviews. No file is required. See [Local review rules](skills/shared/references/review/review-protocol.md#local-review-rules).
+
 ### `$review-plan`
 
 Modifiers:

@@ -892,6 +892,19 @@ def validate_deliver_review_proportionality(errors: list[str]) -> None:
     scope_path = "skills/deliver/references/rereview-scope-record.md"
     scope = (ROOT / scope_path).read_text()
 
+    code = "PD-LOCAL-REVIEW-RULES"
+    review_chain = (ROOT / "skills/review-chain/SKILL.md").read_text()
+    check_section(errors, code, protocol, "## Local review rules", (
+        ".local/review-rules.md", "git worktree list --porcelain -z", "rereview",
+        "**Checked**", "**Failed**", "**Unverified**",
+    ))
+    for skill, dispatch, report in (
+        (deliver, "### 7. Run Final Review", "## Handoffs"),
+        (review_chain, "## Workflow", "## Output"),
+    ):
+        check_section(errors, code, skill, dispatch, ("review-protocol.md#local-review-rules",))
+        check_section(errors, code, skill, report, ("Local review rules",))
+
     check_section(errors, "PD-DELIVER-VERIFICATION", deliver, "### 5. Implement The Whole Plan", (
         "mechanical", "worker-packet.md", "finding-disposition.md", "test_disposition", "Verify Each Change",
     ))
