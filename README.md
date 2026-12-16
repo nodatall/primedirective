@@ -41,6 +41,7 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 | `first-principles-mode` | Use `$first-principles-mode` when the main need is deep read-only analysis, not edits. It uses a default adversarial council with independent lanes and rebuttal rounds, checks load-bearing claims, and supports `--deep-research` and `--pro-analysis`. |
 | `deep-research-prompt` | Use `$deep-research-prompt` when you want a paste-ready ChatGPT.com Deep Research prompt from the current thread before local planning or execution. It asks for a load-bearing falsification pass and says to revise the conclusion when the evidence breaks. |
 | `x-search` | Use `$x-search` to search public X (Twitter) posts and get a summary with original links. Defaults to 20 posts through the read-only X MCP server. |
+| `repo-hygiene` | Use `$repo-hygiene` to preview local disk use by checkout, see what grew and review disposable Deliver files. |
 | `repo-sweep` | Use `$repo-sweep` when you want a broad repository audit and production-readiness pass; use `/goal $repo-sweep` when you want the repair/resweep loop. Supports `--pro-analysis`, `--swarm`, `--dep-scan`, and `--preserve-review-artifacts`; `--swarm` includes nitpick depth. |
 | `commit-push` | Use `$commit-push` to commit all working-tree changes, including new files while respecting `.gitignore`, and push the current branch to GitHub. |
 | `ship-branch` | Use `$ship-branch` when the current feature branch should be pushed, PR'd, merged, deleted locally/remotely, and the checkout returned to the base branch. |
@@ -146,6 +147,14 @@ enabled_tools = ["search_posts_all"]
 url = "https://api.x.com/mcp?read_only=true"
 http_headers_helper = """/usr/bin/security find-generic-password -s com.primedirective.x-search -a app-only -w | /usr/bin/jq -eRc 'select(length > 0) | {Authorization: ("Bearer " + .)}'"""
 ```
+
+### `$repo-hygiene`
+
+Run `$repo-hygiene` for a read-only preview of Git checkouts directly under `/Volumes/Code` by default. A separately scheduled report-only check keeps 30 days of local summaries. After seven complete scan days it shows a cleanup preview.
+
+Deliver records new disposable files in an ignored folder per run. Only unchanged files from successfully finalized runs can qualify. Existing scratch, dependencies, project data and linked worktrees stay outside cleanup. Deliver's `--no-artifacts` cleanup still follows its own rules.
+
+Ask to opt in or revoke by checkout and category. Each checkout needs seven complete Pacific scan dates before opt-in. Enabling removal in the daily job requires separate authorization. See [Repo Hygiene](skills/repo-hygiene/SKILL.md) for commands, local state and retention periods.
 
 ### `$repo-sweep`
 

@@ -79,6 +79,8 @@ Use these paths in every mode. With `--no-artifacts`, keep generated workflow do
 - Repair-scope record: `tasks/tmp/review-deliver-final-<plan-key>.rereview.json`
 - Archive: `tasks/archive/<yyyy-mm-dd>-<plan-key>/execution-plan-<plan-key>.md`
 
+For a main checkout directly under `/Volumes/Code` or another user-configured hygiene root, follow **Deliver scratch** in `skills/repo-hygiene/SKILL.md` before creating or delegating disposable scratch. Reserve each new file in one run folder and record its final state. Keep the run identifier across pauses. Skip enrollment under `--no-artifacts` or where existing cleanup or preservation rules apply. If unavailable, keep the repo's normal scratch workflow and leave files outside hygiene cleanup.
+
 ## Workflow
 
 ### 1. Check The Repo And Branch
@@ -202,6 +204,8 @@ After final-review findings are dispositioned and required repairs are verified:
 6. Commit the archive move and every final-review, checklist, cleanup, implementation, or validation edit before handoff.
 
 Finish the finalization gate immediately before handoff. Continue any unchecked work unless a real blocker prevents it.
+
+Only after that gate passes, close any active scratch run per `skills/repo-hygiene/SKILL.md`. If closure fails, report it and leave the files protected.
 
 ## Handoffs
 
