@@ -43,11 +43,16 @@ def load(path, default):
 
 
 def save(path, data):
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as target:
-        json.dump(data, target)
-        target.flush()
-        os.fsync(target.fileno())
-    os.replace(target.name, path)
+    target = tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False)
+    try:
+        with target:
+            json.dump(data, target)
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(target.name, path)
+    except Exception:
+        Path(target.name).unlink(missing_ok=True)
+        raise
 
 
 def read_history(args, path, today):
@@ -129,18 +134,27 @@ def report(args, now):
         permissions = {}
     current = {project["id"] for project in projects}
     unresolved = {key: cats for key, cats in permissions.items() if cats and key not in current}
-    if daily:
-        save(path, history)
     apply = daily and not args.report_only and any(permissions.values())
+    if apply:
+        # Exercise every inventory record before allowing the first unlink.
+        # The live pass still rechecks each file immediately before removal.
+        cleanup(args.root, runs, projects, permissions, now, False, previous_skips)
+        save(path, history)
     groups, skips, new_skips = cleanup(args.root, runs, projects, permissions, now, apply, previous_skips)
     alerts.extend(new_skips)
-    if any(group["status"] == "removed" for group in groups):
-        save(inventory, runs)
-    if daily and history.get("skips", {}) != skips:
-        history["skips"] = skips
-        save(path, history)
-    return dict(date=today.isoformat(), complete=True, projects=projects, unresolved_permissions=unresolved,
-                alerts=alerts[:50], alert_count=len(alerts), cleanup=groups)
+    result = dict(date=today.isoformat(), complete=True, projects=projects, unresolved_permissions=unresolved,
+                  alerts=alerts[:50], alert_count=len(alerts), cleanup=groups)
+    try:
+        if any(group["status"] == "removed" for group in groups):
+            destination = inventory
+            save(destination, runs)
+        if daily and (not apply or history.get("skips", {}) != skips):
+            history["skips"] = skips
+            destination = path
+            save(destination, history)
+    except (OSError, TypeError, ValueError, RecursionError) as error:
+        result.update(complete=False, error=f"could not save {destination.name}: {error}")
+    return result
 
 
 def run(argv=None, now=None):
@@ -195,8 +209,10 @@ def run(argv=None, now=None):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(run()))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError,
+        result = run()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError,
             subprocess.TimeoutExpired) as error:
-        print(json.dumps(dict(complete=False, error=str(error))))
+        result = dict(complete=False, error=str(error))
+    print(json.dumps(result))
+    if result.get("complete") is False:
         sys.exit(1)

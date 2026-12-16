@@ -1,9 +1,13 @@
 """Exercise the CLI boundary against isolated Git checkouts with a controlled clock."""
 
+from contextlib import redirect_stdout
 from datetime import datetime
+import errno
+import io
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -73,6 +77,77 @@ class Hygiene(unittest.TestCase):
         file = self.reserve(token)
         self.cli("complete", token)
         return file
+
+    def fail_daily_save(self, filename, occurrence, *args):
+        script = Path(__file__).resolve().parents[1] / "scripts/repo_hygiene.py"
+        argv = [str(script), "--state-dir", str(self.state), "--root", str(self.root), "daily", *args]
+        replace = os.replace
+        output = io.StringIO()
+
+        def full(source, target):
+            nonlocal occurrence
+            if target == self.state / filename:
+                occurrence -= 1
+                if not occurrence:
+                    raise OSError(errno.ENOSPC, "disk full")
+            replace(source, target)
+
+        with patch.object(sys, "argv", argv), patch("time.time", return_value=START + self.day * DAY), \
+                patch("os.replace", side_effect=full), redirect_stdout(output), self.assertRaises(SystemExit) as exit:
+            runpy.run_path(str(script), run_name="__main__")
+        self.assertEqual(exit.exception.code, 1)
+        result = json.loads(output.getvalue())
+        self.assertFalse(result["complete"])
+        self.assertIn("disk full", result["error"])
+        return result
+
+    def test_report_only_failed_save_keeps_trial_and_skips_for_retry(self):
+        changed = self.finished()
+        for day in range(6):
+            self.daily(day)
+        self.day = 7
+        changed.write_text("edited")
+        before = snapshot(self.state)
+        self.fail_daily_save("history.json", 1, "--report-only")
+        self.assertEqual(snapshot(self.state), before)
+        with patch("os.replace", wraps=os.replace) as replace:
+            retry = self.cli("daily", "--report-only")
+        self.assertEqual(replace.call_count, 1)
+        self.assertEqual([a["reasons"] for a in retry["alerts"]], [["trial-preview"], ["new-skip"]])
+
+    def test_daily_save_failure_preserves_actual_results(self):
+        for filename, occurrence in (("runs.json", 1), ("history.json", 2)):
+            with self.subTest(filename=filename):
+                self.root = self.base / filename / "Code"
+                self.state = self.base / filename / "state"
+                self.project = init(self.root / "sample")
+                self.day = 0
+                removed = self.finished()
+                changed = self.finished()
+                self.trial()
+                self.cli("opt-in", self.project, "scratch")
+                self.day = 8
+                changed.write_text("edited")
+                self.fail_daily_save("history.json", 1)
+                self.assertTrue(removed.exists())
+                failed = self.fail_daily_save(filename, occurrence)
+                self.assertFalse(removed.exists())
+                self.assertTrue(changed.exists())
+                self.assertIn(filename, failed["error"])
+                self.assertEqual([g["status"] for g in failed["cleanup"]], ["removed", "changed"])
+                self.assertEqual(failed["alerts"][0]["reasons"], ["new-skip"])
+
+    def test_malformed_later_record_blocks_earlier_removal(self):
+        file = self.finished()
+        self.trial()
+        self.cli("opt-in", self.project, "scratch")
+        path = self.state / "runs.json"
+        runs = json.loads(path.read_text())
+        runs["a" * 32] = {}
+        path.write_text(json.dumps(runs))
+        with self.assertRaises((ValueError, KeyError)):
+            self.daily(8)
+        self.assertTrue(file.exists())
 
     def test_fixture_ignores_git_environment_pointing_elsewhere(self):
         (self.project / ".gitignore").write_text("pending unrelated edit\n")

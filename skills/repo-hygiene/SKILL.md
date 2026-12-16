@@ -17,7 +17,7 @@ The default state directory is `~/Library/Application Support/Prime Directive/Re
 
 ## Read the report
 
-- Check exit status and JSON `complete`. On failure report the error and stop. Never expand the requested project or cleanup scope or delete files by hand.
+- Check exit status and JSON `complete`. On failure report the error and any returned removals, skips and alerts before stopping. A failed state save can follow successful file removals. Never expand the requested project or cleanup scope or delete files by hand.
 - For a preview, show allocated size, change since the last complete daily scan and largest items by checkout. Mark missing comparisons as new. Group by `common`, list linked worktrees separately and count each direct checkout once. Nested worktrees already contribute to their parent's size. Leave external worktrees alone.
 - Highlight stale dependencies (no changes for 30 days) and review items of at least 1 GiB. Separate these from `cleanup`, which groups recorded files by checkout, category and status. Show candidate counts and sizes, removals and skip reasons. A preview grants no permission.
 
