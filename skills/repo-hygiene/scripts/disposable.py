@@ -166,9 +166,11 @@ def decide(root, token, run, name, item, now, projects, permissions, apply):
         return "removed"
 
 
-def cleanup(root, runs, projects, permissions, now, apply):
+def cleanup(root, runs, projects, permissions, now, apply, previous_skips):
     by_id = {project["id"]: project for project in projects}
     groups = {}
+    skips = {}
+    alerts = {}
     for token, run in runs.items():
         for name, item in list(run["files"].items()):
             try:
@@ -180,8 +182,18 @@ def cleanup(root, runs, projects, permissions, now, apply):
                                                 status=status, count=0, bytes=0, examples=[]))
             group["count"] += 1
             group["bytes"] += item["sealed"][-1] if "sealed" in item else 0
+            relative = f"{run['scratch']}/deliver-{token}/{name}"
             if len(group["examples"]) < 5:
-                group["examples"].append(f"{run['scratch']}/deliver-{token}/{name}")
+                group["examples"].append(relative)
             if status == "removed":
                 del run["files"][name]
-    return list(groups.values())
+            elif status not in ("retained", "preview", "preserved", "unfinished", "unrecorded"):
+                identity = f"{token}/{name}"
+                skips[identity] = status
+                if previous_skips.get(identity) != status:
+                    alert = alerts.setdefault(key, dict(path=run["path"], category=item["category"],
+                                                        reasons=["new-skip"], status=status, new_count=0, examples=[]))
+                    alert["new_count"] += 1
+                    if len(alert["examples"]) < 5:
+                        alert["examples"].append(relative)
+    return list(groups.values()), skips, list(alerts.values())

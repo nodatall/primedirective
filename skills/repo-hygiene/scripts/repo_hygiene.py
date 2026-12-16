@@ -80,7 +80,10 @@ def read_permissions(path):
 
 
 def change_permission(args, today):
-    key = original(args.root, args.checkout)["id"]
+    if args.command == "revoke" and args.by_id:
+        key = args.checkout
+    else:
+        key = original(args.root, args.checkout)["id"]
     path = args.state_dir / "permissions.json"
     permissions = read_permissions(path)
     enabled = set(permissions.get(key, []))
@@ -90,10 +93,15 @@ def change_permission(args, today):
             raise ValueError("requires seven complete Pacific scan dates for this checkout")
         enabled.add(args.category)
     else:
-        enabled.discard(args.category)
-    permissions[key] = sorted(enabled)
+        if args.category not in enabled:
+            raise ValueError(f"no matching grant for {key}, check preview unresolved_permissions")
+        enabled.remove(args.category)
+    if enabled:
+        permissions[key] = sorted(enabled)
+    else:
+        del permissions[key]
     save(path, permissions)
-    return dict(checkout=key, enabled=permissions[key])
+    return dict(checkout=key, enabled=sorted(enabled))
 
 
 def report(args, now):
@@ -101,6 +109,9 @@ def report(args, now):
     daily = args.command == "daily"
     path = args.state_dir / "history.json"
     history = read_history(args, path, today)
+    previous_skips = history.get("skips", {}) if history["days"] else {}
+    if not isinstance(previous_skips, dict):
+        raise ValueError("invalid cleanup skip history")
     inventory = args.state_dir / "runs.json"
     runs = load(inventory, {})
     try:
@@ -116,13 +127,19 @@ def report(args, now):
     except (OSError, ValueError) as error:
         alerts.insert(0, dict(reasons=["permissions-unreadable"], error=str(error)))
         permissions = {}
+    current = {project["id"] for project in projects}
+    unresolved = {key: cats for key, cats in permissions.items() if cats and key not in current}
     if daily:
         save(path, history)
     apply = daily and not args.report_only and any(permissions.values())
-    groups = cleanup(args.root, runs, projects, permissions, now, apply)
+    groups, skips, new_skips = cleanup(args.root, runs, projects, permissions, now, apply, previous_skips)
+    alerts.extend(new_skips)
     if any(group["status"] == "removed" for group in groups):
         save(inventory, runs)
-    return dict(date=today.isoformat(), complete=True, projects=projects,
+    if daily and history.get("skips", {}) != skips:
+        history["skips"] = skips
+        save(path, history)
+    return dict(date=today.isoformat(), complete=True, projects=projects, unresolved_permissions=unresolved,
                 alerts=alerts[:50], alert_count=len(alerts), cleanup=groups)
 
 
@@ -135,7 +152,10 @@ def run(argv=None, now=None):
     commands.add_parser("daily").add_argument("--report-only", action="store_true")
     for command in ("opt-in", "revoke"):
         permission = commands.add_parser(command)
-        permission.add_argument("checkout", type=Path)
+        if command == "revoke":
+            permission.add_argument("--id", dest="by_id", action="store_true",
+                                    help="match an existing grant by full checkout ID instead of path")
+        permission.add_argument("checkout")
         permission.add_argument("category", choices=DAYS)
     begin = commands.add_parser("begin")
     begin.add_argument("checkout", type=Path)

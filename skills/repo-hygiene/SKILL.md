@@ -25,9 +25,11 @@ The default state directory is `~/Library/Application Support/Prime Directive/Re
 
 For an authorized daily check use `daily --report-only` in place of `preview`. This saves 30 days of local summaries. Only schedule or change a job on request. Verify the installed command and state access in the scheduled environment.
 
-Use `alerts` to report failures, new review items, growth of at least 1 GiB or three consecutive days of growth. Mention omitted alerts if `alert_count` exceeds the list length. On `trial-preview`, show the one-time cleanup preview by project and category, including zero candidates. Report removals and new skips. Suppress unchanged findings.
+Use `alerts` to report failures, new review items, growth of at least 1 GiB or three consecutive days of growth. Mention omitted alerts if `alert_count` exceeds the list length. On `trial-preview`, show the one-time cleanup preview by project and category, including zero candidates. Report removals from `cleanup` and new safety skips from `new-skip` alerts. Both daily modes remember skips by run, file and reason. A new file, changed reason or recurring issue after resolution triggers another alert. A manual preview leaves this history unchanged. Suppress unchanged findings.
 
-After seven complete daily scans on distinct Pacific dates for that checkout, explicit user approval for a checkout and category allows `opt-in "$checkout" "$category"`. Use `revoke "$checkout" "$category"` on request at any time. Verify the returned `enabled` list. Never edit state files by hand.
+After seven complete daily scans on distinct Pacific dates for that checkout, explicit user approval for a checkout and category allows `opt-in "$checkout" "$category"`. To withdraw a grant on request, use `revoke "$checkout" "$category"`. A missing grant for that checkout fails without changing permissions.
+
+If a checkout moved or was replaced, review the preview's `unresolved_permissions` for full checkout IDs and categories. Confirm which grant the user wants withdrawn. Use `revoke --id "$id" "$category"` with that exact ID, even if the checkout is absent. Verify the returned `checkout` ID and remaining `enabled` list. Never infer identity from a reused path or edit state files by hand.
 
 Opt-in alone leaves a report-only job unchanged. Before switching, read `permissions.json` in the state directory and match every enabled key to a current preview project's `id`. Verify explicit cleanup authorization for every matching checkout and category. If any key is unresolved or permission or history is uncertain, keep report-only mode. With approval, switch that job to `daily`. It rereads permissions on each run. Switch back to `daily --report-only` to pause all removals.
 

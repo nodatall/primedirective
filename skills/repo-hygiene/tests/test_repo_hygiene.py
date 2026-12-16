@@ -20,9 +20,10 @@ START = datetime(2026, 1, 5, 12, tzinfo=PACIFIC).timestamp()
 
 
 def git(path, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     subprocess.run(["git", "-C", path, "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
                     "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-                   capture_output=True, check=True)
+                   capture_output=True, check=True, env=env)
 
 
 def init(path):
@@ -72,6 +73,60 @@ class Hygiene(unittest.TestCase):
         file = self.reserve(token)
         self.cli("complete", token)
         return file
+
+    def test_fixture_ignores_git_environment_pointing_elsewhere(self):
+        (self.project / ".gitignore").write_text("pending unrelated edit\n")
+        before = snapshot(self.project)
+        with patch.dict(os.environ, GIT_DIR=str(self.project / ".git"), GIT_WORK_TREE=str(self.project)):
+            other = init(self.root / "other")
+        self.assertEqual(snapshot(self.project), before)
+        self.assertTrue((other / ".git/HEAD").exists())
+
+    def test_revoke_absent_checkout_by_exact_grant_id(self):
+        file = self.finished()
+        self.trial()
+        key = self.cli("opt-in", self.project, "scratch")["checkout"]
+        self.cli("opt-in", self.project, "trace")
+        self.project.rename(self.base / "away")
+        init(self.project)
+        with self.assertRaises(ValueError):
+            self.cli("revoke", self.project, "scratch")
+        self.assertEqual(self.cli("preview")["unresolved_permissions"], {key: ["scratch", "trace"]})
+        with self.assertRaises(ValueError):
+            self.cli("revoke", "--id", key[:12], "scratch")
+        self.assertEqual(self.cli("revoke", "--id", key, "scratch")["enabled"], ["trace"])
+        self.cli("revoke", "--id", key, "trace")
+        self.assertEqual(json.loads((self.state / "permissions.json").read_text()), {})
+        self.project.rename(self.base / "replacement")
+        (self.base / "away").rename(self.project)
+        self.daily(8)
+        self.assertTrue(file.exists())
+
+    def test_new_skips_compare_files_and_reasons_across_reports(self):
+        first = self.finished()
+        second = self.finished()
+        self.finished()
+        self.trial()
+        self.day = 8
+        first.write_text("changed")
+        before = snapshot(self.state)
+        preview = self.cli("preview")
+        self.assertEqual(snapshot(self.state), before)
+        alerts = self.cli("daily", "--report-only")["alerts"]
+        self.assertEqual(alerts, preview["alerts"])
+        self.assertEqual([a["reasons"] for a in alerts], [["new-skip"]])
+        self.assertFalse(self.daily(9)["alerts"])
+        second.write_text("changed too")
+        self.assertEqual(self.daily(10)["alerts"][0]["examples"], [str(second.relative_to(self.project))])
+        ignore = self.project / ".gitignore"
+        original = ignore.read_text()
+        ignore.write_text("")
+        self.assertEqual(self.daily(11)["alerts"][0]["new_count"], 3)
+        self.assertFalse(self.daily(12)["alerts"])
+        ignore.write_text(original)
+        self.assertEqual(self.daily(13)["alerts"][0]["status"], "changed")
+        ignore.write_text("")
+        self.assertEqual(self.daily(14)["alerts"][0]["new_count"], 3)
 
     def test_discovery_separates_worktrees_and_does_not_follow_links(self):
         hidden = init(self.root / ".hidden")
