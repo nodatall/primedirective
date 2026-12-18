@@ -30,12 +30,16 @@ class EngineTests(TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def simulate(self, events, *, exit_code=0, packet=False):
+    def simulate(self, events, *, exit_code=0, packet=False, review=False):
         folder = self.root / str(len(list(self.root.iterdir())))
         folder.mkdir()
-        assignment = dict(target="neon", mode="review" if packet else "question", workspace=None,
+        assignment = dict(target="neon", mode="review" if packet or review else "question", workspace=None,
                           plan_review=packet, brief="fixture", turn_limit=1 if packet else None)
         engine.write_json(folder / "assignment.json", assignment)
+        if review and not packet:
+            evidence = folder / "snapshot" / ".delegate-review"
+            evidence.mkdir(parents=True)
+            (evidence / "committed.diff").write_text("+ fixture change\n")
         output = b"\n".join(json.dumps(event).encode() for event in events)
         # Exercise the last event even if EOF follows immediately, without a final newline.
         process = Mock(stdout=io.BytesIO(output), stdin=Mock())
@@ -87,8 +91,8 @@ class EngineTests(TestCase):
     def test_read_only_turn_uses_result_and_reports_usage(self):
         update = {"event": "step_update", "step_update": {"step_type": "agent_response", "text_delta": "partial"}}
         usage = {"input_tokens": 3, "output_tokens": 2, "total_tokens": 5, "extra": "private"}
-        code, data, count = self.simulate([start(), update, result("done", usage=usage)], packet=True)
-        self.assertEqual((code, count, data["answer"]), (0, 1, "done"))
+        code, data, count = self.simulate([start(), update, result("Missing concurrency check in queue.py.", usage=usage)], packet=True)
+        self.assertEqual((code, count, data["answer"]), (0, 1, "Missing concurrency check in queue.py."))
         self.assertEqual(data["usage"], {"input_tokens": 3, "output_tokens": 2, "total_tokens": 5})
         self.assertNotIn("buyer_cost_micro", data)
 
@@ -116,17 +120,34 @@ class EngineTests(TestCase):
         # Exact model response from the third turn of a branch review.
         raw = r"""{"action":"shell","text":"grep -nE '^(\+\+\+|---) [ab]/' .delegate-review/committed.diff"}"""
         command = r"grep -nE '^(\+\+\+|---) [ab]/' .delegate-review/committed.diff"
-        events = [start(), result(raw), result('{"action":"answer","text":"reviewed"}')]
+        events = [start(), result(raw), result('{"action":"answer","text":"Missing tests for header parsing."}')]
         process = Mock(stdout=io.BytesIO(b"\n".join(json.dumps(e).encode() for e in events)), stdin=io.BytesIO())
         workspace = Mock()
         workspace.run.return_value = {"exit_code": 0, "output": "2:+++ b/file\n", "truncated": False}
         progress = {"model": resolve_target("neon"), "cli_turns": 0, "tools": []}
         code = engine.run_turns(process, "review", workspace, {"mode": "review"}, progress, lambda: None)
-        self.assertEqual((code, progress["answer"]), (0, "reviewed"))
+        self.assertEqual((code, progress["answer"]), (0, "Missing tests for header parsing."))
         workspace.run.assert_called_once_with(command)
         turns = [json.loads(line)["message"]["content"] for line in process.stdin.getvalue().splitlines()]
         self.assertEqual(len(turns), 2)
         self.assertEqual(json.loads(turns[1]), workspace.run.return_value)
+
+    def test_review_preserves_markdown_and_malformed_responses_without_retry(self):
+        report = '### Findings\nAfter `"job"` or `"business"` is answered.\n{"action":"shell","text":"pwd"}'
+        broken = r'{"action":"answer","text":"### Findings\nAfter `"job"` or `"business"` is answered."}'
+        for raw, code, answer in (
+            ("FINAL_REPORT\r\n" + report, 0, report),
+            (broken, engine.INCOMPLETE, broken),
+            (report, engine.INCOMPLETE, report),
+            ('{"action":"shell","text":"pwd"', engine.INCOMPLETE, '{"action":"shell","text":"pwd"'),
+            ("FINAL_REPORT\n  ", 1, ""),
+        ):
+            with self.subTest(raw=raw), patch.object(engine, "prepare", side_effect=lambda d, _: d / "snapshot"), \
+                    patch.object(engine, "Workspace") as workspace:
+                actual, data, count = self.simulate([start(), result(raw)], review=True)
+                self.assertEqual((actual, data["answer"], count), (code, answer, 1))
+                self.assertEqual("incomplete_reason" in data, code == engine.INCOMPLETE)
+                workspace.return_value.run.assert_not_called()
 
     def test_regex_escape_handling_never_relaxes_action_boundaries(self):
         mixed = r"""{"action":"shell","text":"grep -E '\+\\+\\\.\\d' file\npwd"}"""
@@ -146,7 +167,7 @@ class EngineTests(TestCase):
         with patch.object(engine, "Workspace") as workspace:
             code, data, count = self.simulate([start(), result(answer)], packet=True)
         workspace.assert_not_called()
-        self.assertEqual((code, count, data["answer"]), (0, 1, answer))
+        self.assertEqual((code, count, data["answer"]), (engine.INCOMPLETE, 1, answer))
 
     def test_prompt_is_one_stdin_message_even_with_embedded_commands(self):
         stream = io.BytesIO()

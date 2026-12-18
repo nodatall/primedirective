@@ -137,7 +137,7 @@ class Scope(unittest.TestCase):
         job = self.owner.tool("start", **args)["job_id"]
         result = self.terminal(job)
         self.assertEqual(result["state"], "completed", result)
-        self.assertEqual((result["cli_turns"], result["model_confirmed"], result["tools"]), (1, True, []))
+        self.assertEqual((result["cli_turns"], result["model_confirmed"], result["tool_count"]), (1, True, 0))
         self.assertEqual((result["answer"], result["usage"]["total_tokens"]), ("fixture", 100))
         body = json.loads((self.root / "plan-request.json").read_text())
         self.assertEqual(body["model"], "gemini-4-carbon-high")
@@ -180,6 +180,23 @@ class Scope(unittest.TestCase):
                 else:
                     self.assertIn("error", reply)
         self.assertFalse((self.root / "plan-request.json").exists())
+
+    def test_paged_review_over_mcp_and_empty_diff_preflight(self):
+        (self.repo / "tracked").write_text("second\n")
+        (self.repo / "other").write_text("outside requested scope\n")
+        git(self.repo, "commit", "-qam", "third")
+        args = dict(target="carbon", mode="review", brief="read pages", workspace=str(self.repo),
+                    base=git(self.repo, "rev-parse", "HEAD"), compare=self.base)
+        final = self.terminal(self.owner.tool("start", **args, paths=["tracked"])["job_id"])
+        self.assertEqual((final["state"], final["tool_count"]), ("completed", 1), final)
+        self.assertEqual(final["coverage"]["files_read"], 1)
+        self.assertEqual(final["coverage"]["excluded_changes"], 1)
+        self.assertIn("warnings", final)
+        self.assertNotIn("tools", final)
+        self.assertEqual(json.loads(Path(final["tool_log"]).read_text())["tool"], "read_lines")
+        empty = self.terminal(self.owner.tool("start", **args, paths=[".gitignore"])["job_id"])
+        self.assertEqual((empty["state"], empty["cli_turns"]), ("failed", 0))
+        self.assertIn("empty", empty["error"])
 
     def test_cut_off_pr_review_reports_partial_result_usage_and_scope(self):
         (self.root / "cut-off-review").touch()

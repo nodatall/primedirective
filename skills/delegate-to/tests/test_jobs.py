@@ -121,6 +121,72 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(result["cli_turns"], 15)
         self.stopped(three)
 
+    def test_review_survives_bridge_restart_and_can_be_cancelled(self):
+        hold = self.root / "wait"
+        self.addCleanup(hold.unlink, missing_ok=True)
+        for cancel in (False, True):
+            with self.subTest(cancel=cancel):
+                hold.touch()
+                owner = self.bridge()
+                job = owner.tool("start", target="neon", mode="review", plan_review=True,
+                                 brief="stream and wait")["job_id"]
+                self.until(lambda: owner.tool("status", job_id=job).get("last_event") == "responding")
+                owner.kill()
+                self.until(lambda: self.owner.tool("status", job_id=job).get("detached"))
+                if cancel:
+                    self.owner.tool("cancel", job_id=job)
+                else:
+                    hold.unlink()
+                final = self.terminal(job)
+                self.assertEqual(final["cli_turns"], 1)
+                self.assertEqual(final["state"], "cancelled" if cancel else "completed")
+                self.assertEqual(final["answer"], "Partial evidence." if cancel else "fixture")
+                self.assertEqual(final["report_state"], "partial" if cancel else "received")
+
+    def test_unsent_review_stops_on_owner_disconnect(self):
+        sys.path.insert(0, str(HERE.parent / "scripts"))
+        import jobs
+        owner = jobs.Jobs(self.root / "private")
+        job = owner.start(target="carbon", mode="review", plan_review=True, brief="do not send")["job_id"]
+        worker = owner.owned[job]
+        owner.close()
+        worker.wait(timeout=5)
+        self.assertEqual(owner.status(job)["state"], "interrupted")
+        self.assertFalse((owner.root / job / "progress.json").exists())
+
+    def test_idle_warning_and_paged_result_without_repeating_tool_history(self):
+        self.owner.rpc("ping", {})
+        job = "c" * 32
+        folder = self.root / "jobs" / job
+        folder.mkdir()
+        status = folder / "status.json"
+        progress = folder / "progress.json"
+        answer = "🐈" * 50017
+        progress.write_text(json.dumps({"answer": answer, "tools": [{"command": "fixture"}]}))
+        os.utime(progress, (1, 1))
+        with (folder / "lock").open("x") as lock:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            status.write_text(json.dumps({"state": "running", "started_at": 1, "mode": "review"}))
+            current = self.owner.tool("status", job_id=job)
+            self.assertTrue(current["stalled"])
+            self.assertNotIn("answer", current)
+            (folder / "response.partial").write_text("active")
+            self.assertFalse(self.owner.tool("status", job_id=job)["stalled"])
+            status.write_text(json.dumps({"state": "completed", "mode": "review"}))
+        first = self.owner.tool("result", job_id=job)
+        self.assertNotIn("tools", first)
+        self.assertEqual(first["tool_log"], str(progress))
+        self.assertEqual(first["tool_count"], 1)
+        latest = first
+        joined = first["answer"]
+        while "next_offset" in latest:
+            latest = self.owner.tool("result", job_id=job, offset=latest["next_offset"])
+            joined += latest["answer"]
+        self.assertEqual(joined, answer)
+        self.assertIn("error", self.owner.tool("result", job_id=job, offset=-1))
+        self.assertIn("error", self.owner.tool("status", job_id=job, offset=1))
+
     def test_cancel_and_completion_race(self):
         for name in ("cancel", "race"):
             job, workspace = self.start(name)

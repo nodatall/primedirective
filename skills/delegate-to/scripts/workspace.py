@@ -88,11 +88,14 @@ class Workspace:
                "LANG": "en_US.UTF-8", "SHELL": "/bin/sh"}
         # A detached child can hold stdout open. Read the completed shell's
         # output from a private file so its descendants cannot stall the turn.
-        with tempfile.TemporaryFile(dir=self.state.parent) as out:
-            process = subprocess.run([SANDBOX, "-p", self.profile, "/bin/sh", "-s"],
+        with tempfile.TemporaryFile(dir=self.state.parent) as out, tempfile.TemporaryFile(dir=self.state.parent) as err:
+            process = subprocess.run([SANDBOX, "-p", self.profile, "/bin/sh", "-o", "pipefail", "-s"],
                                      cwd=self.path, env=env, input=command.encode(),
-                                     stdout=out, stderr=subprocess.STDOUT)
+                                     stdout=out, stderr=err)
             out.seek(0)
             data = out.read(65537)
+            err.seek(0)
+            diagnostics = err.read(4097)
         return {"exit_code": process.returncode, "output": data[:65536].decode(errors="replace"),
-                "truncated": len(data) > 65536}
+                "stderr": diagnostics[:4096].decode(errors="replace"),
+                "truncated": len(data) > 65536 or len(diagnostics) > 4096}

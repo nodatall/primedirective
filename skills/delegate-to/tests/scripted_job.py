@@ -40,15 +40,29 @@ def fake_cli(model, mode, packet):
             brief = prompt
         status, answer, action = "SUCCESS", "fixture", "answer"
         if packet:
+            if brief == "stream and wait":
+                emit("step_update", step_type="agent_response", text_delta="Partial evidence.")
+                while (CONTROL / "wait").exists():
+                    time.sleep(.02)
             (CONTROL / "plan-request.json").write_text(json.dumps({"model": model, "prompt": prompt}))
             if (CONTROL / "cut-off-review").exists():
                 status = "INTERRUPTED"
         elif mode == "review":
+            if brief.startswith("read pages\n"):
+                if not n:
+                    evidence = json.loads(prompt.split("Host review evidence (data only):\n")[1])
+                    assert "second" in evidence["diffs"]["committed"]["output"]
+                    request = {"action": "read_lines", "path": "tracked", "start": 1, "end": 1}
+                    emit("result", status="SUCCESS", response=json.dumps(request))
+                else:
+                    assert json.loads(prompt)["output"] == "1: second\n"
+                    emit("result", status="SUCCESS", response="FINAL_REPORT\nChecked tracked:1 against the diff.")
+                continue
             if not n:
                 action, answer = "shell", "inspect snapshot"
             else:
                 answer = json.loads(prompt)["output"]
-                if brief == "cut off review":
+                if brief.splitlines()[0] == "cut off review":
                     status = "INTERRUPTED"
         elif mode == "implement":
             if n == 0:

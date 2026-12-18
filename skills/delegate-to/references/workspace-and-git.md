@@ -6,9 +6,11 @@ Supply the canonical repository root as `workspace` and the full commit ID under
 
 For a PR, get the PR repository, number, and exact head and target commit IDs from GitHub. Use the matching local repository. Fetch missing objects or the named PR ref without checking out or merging it, and verify the objects match the resolved IDs. Set `base` to the PR head and `compare` to its merge base with the target commit. Include the PR number, URL, title, and any relevant intent in the brief. For a branch diff, use the branch tip as `base` and its merge base with the comparison branch as `compare`. Leave local edits out of committed reviews unless requested.
 
-For both committed review types, derive changed paths with `git diff --name-only --no-renames -z <compare> <base>` so deleted paths and both sides of renames are included. Inspect the selected change locally. Give the reviewer the changed paths plus selected callers, contracts, and tests relevant to the review, within the authorized scope. Tell it to start with `.delegate-review/committed.diff` and read related files only as needed. Report any excluded changes and why.
+For both committed review types, derive changed paths with `git diff --name-only --no-renames -z <compare> <base>` so deleted paths and both sides of renames are included. Inspect the selected change locally. Give the reviewer the changed paths plus selected callers, contracts, and tests relevant to the review, within the authorized scope. The bridge includes the first committed diff page in the initial prompt. Ask the reviewer to follow all remaining diff pages and inspect related files as needed. Report any excluded changes and why.
 
 To review local code edits, set `working_copy: true` and use the current HEAD as `base`. The worker sees a read-only snapshot with scoped committed, staged, and working diffs under `.delegate-review/`. The `review_receipt` points to the host’s per-path digest record after the temporary snapshot is removed.
+
+The bridge rejects empty requested diffs before sending a prompt. For each nonempty diff, `coverage.diff_pages_sent` counts distinct pages and `next_required_page` identifies gaps. `excluded_changes` counts committed changes outside the selection. Check exclusions against the authorized scope. Never widen a grant automatically. For file-only reviews, verify the relevant files were read. A search or file listing alone is insufficient.
 
 ## Plan review
 

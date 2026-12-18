@@ -286,6 +286,11 @@ def snapshot(directory, spec):
     selected = known if spec["paths"] == ["."] else set(spec["paths"])
     if not selected <= known:
         raise GrantError("unknown tracked review path")
+    if spec["compare"]:
+        changes = {name for name in old.keys() | base.keys() if old.get(name) != base.get(name)}
+        summary = {"selected_changes": len(changes & selected), "excluded_changes": len(changes - selected)}
+        with (directory / "review-scope.json").open("x") as stream:
+            json.dump(summary, stream)
     untracked = set(spec["untracked"])
     if untracked:
         # --others without --directory returns actual individual untracked files.

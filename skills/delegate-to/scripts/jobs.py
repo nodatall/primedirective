@@ -24,6 +24,8 @@ SCRIPTS = Path(__file__).resolve().parent
 PENDING = {"queued", "running", "stopping"}
 JOB_ID = re.compile(r"[0-9a-f]{32}\Z")
 INCOMPLETE = 2
+IDLE_NOTICE_SECONDS = 300
+ANSWER_PAGE = 24000
 
 
 def read_json(path):
@@ -95,6 +97,7 @@ class Jobs:
         self.clock = clock
         self.guardian_script = guardian_script or SCRIPTS / "jobs.py"
         self.owned = {}
+        self.reviews = set()
 
     def start(self, **args):
         spec = assignment_spec(**args)
@@ -140,6 +143,8 @@ class Jobs:
                     shutil.rmtree(directory)
                     raise
         self.owned[job_id] = worker
+        if spec["mode"] == "review":
+            self.reviews.add(job_id)
         return status
 
     def release(self, job_id):
@@ -154,7 +159,9 @@ class Jobs:
             except BrokenPipeError:
                 pass
 
-    def status(self, job_id, *, result=False):
+    def status(self, job_id, *, result=False, offset=0):
+        if type(offset) is not int or offset < 0 or (offset and not result):
+            raise ValueError("invalid answer offset")
         if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
             raise ValueError("unknown job ID")
         directory = self.root / job_id
@@ -177,17 +184,46 @@ class Jobs:
                         state.update(state="interrupted")
                     write_json(state_file, state)
         progress_file = directory / "progress.json"
-        if progress_file.exists():
-            progress = read_json(progress_file)
-            if not result:
-                progress.pop("answer", None)
-                progress.pop("tools", None)
-            state = {**progress, **state}
-        if state["state"] not in PENDING:
+        partial = directory / "response.partial"
+        progress = read_json(progress_file) if progress_file.exists() else {}
+        # Older workers stored command history inline. Keep their results small too.
+        tools = progress.pop("tools", [])
+        if result and tools:
+            progress.update(tool_log=str(progress_file),
+                            tool_count=len(tools) + progress.get("tools_omitted", 0))
+        if result and (directory / "tools.jsonl").exists():
+            progress["tool_log"] = str(directory / "tools.jsonl")
+        if state["state"] in PENDING:
+            last = state.get("started_at", time.time())
+            for path in (progress_file, partial):
+                try:
+                    last = max(last, path.stat().st_mtime)
+                except FileNotFoundError:
+                    pass
+            idle = max(0, int(time.time() - last))
+            progress.update(idle_seconds=idle, stalled=idle >= IDLE_NOTICE_SECONDS)
+        else:
             worker = self.owned.get(job_id)
             if worker is not None and worker.poll() is not None:
                 worker.stdin.close()
                 del self.owned[job_id]
+                self.reviews.discard(job_id)
+            # A killed worker cannot run its finally block. Read only its
+            # last response bytes, never execute or resubmit recovered text.
+            if not progress.get("answer") and partial.exists() and partial.stat().st_size:
+                progress["report_state"] = "partial"
+                if result:
+                    progress["answer"] = partial.read_bytes().decode(errors="replace")
+        if not result or state["state"] in PENDING:
+            progress.pop("answer", None)
+        elif progress.get("answer"):
+            answer = progress["answer"]
+            if offset > len(answer):
+                raise ValueError("offset exceeds answer length")
+            progress["answer"] = answer[offset:offset + ANSWER_PAGE]
+            if offset + ANSWER_PAGE < len(answer):
+                progress["next_offset"] = offset + ANSWER_PAGE
+        state = {**progress, **state}
         if result and state["state"] not in PENDING and state["mode"] == "review":
             # Preserve old metered results. CLI turns aren't provider requests.
             if "buyer_cost_micro" not in state and state.get("requests"):
@@ -204,9 +240,12 @@ class Jobs:
     def cancel(self, job_id):
         status = self.status(job_id)
         if status["state"] in PENDING:
-            if job_id not in self.owned:
+            if job_id in self.owned:
+                self._signal(job_id, b"C")
+            elif status["mode"] == "review":
+                (self.root / job_id / "cancel-requested").touch()
+            else:
                 raise ValueError("this job belongs to another live runner")
-            self._signal(job_id, b"C")
             # Cancellation is a request until shutdown is confirmed by guardian.
             status = self.status(job_id)
             if status["state"] in PENDING:
@@ -216,9 +255,11 @@ class Jobs:
     def close(self):
         for worker in self.owned.values():
             worker.stdin.close()
-        for worker in self.owned.values():
-            worker.wait()
+        for job_id, worker in self.owned.items():
+            if job_id not in self.reviews:
+                worker.wait()
         self.owned.clear()
+        self.reviews.clear()
 
 
 def supervise(directory, started, *, clock=time.monotonic, engine_script=None, grant_fds=()):
@@ -237,15 +278,20 @@ def supervise(directory, started, *, clock=time.monotonic, engine_script=None, g
     phase = "failed"
     try:
         while True:
-            ready = select.select([control], [], [], .1)[0]
-            if ready:
-                action = os.read(control, 64)
-                if not action:
+            ready = select.select([control] if control is not None else [], [], [], .1)[0]
+            action = os.read(control, 64) if ready else b""
+            if b"C" in action or (directory / "cancel-requested").exists():
+                phase = "cancelled"
+                break
+            if ready and not action:
+                if engine is None or assignment["mode"] != "review":
                     phase = "interrupted"
                     break
-                if b"C" in action:
-                    phase = "cancelled"
-                    break
+                # A released read-only review owns no writable grant. Keep
+                # its existing worker alive and cancellable across MCP restarts.
+                control = None
+                state["detached"] = True
+                record("running")
             if deadline is not None and clock() >= deadline:
                 phase = "timed_out"
                 break

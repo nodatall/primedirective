@@ -43,10 +43,13 @@ TOOLS = [
     *[{"name": name, "description": description,
        **({"annotations": {"readOnlyHint": True}} if name in ("status", "result") else {}),
        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["job_id"],
-                       "properties": {"job_id": {"type": "string"}}}} for name, description in [
+                       "properties": {"job_id": {"type": "string"},
+                                      **({"offset": {"type": "integer", "minimum": 0,
+                                                     "description": "Use next_offset to read more of a long answer."}}
+                                         if name == "result" else {})}}} for name, description in [
        ("status", "Read the job's state and latest progress."),
-       ("result", "Read findings, recorded checks, CLI model, token usage and job status."),
-       ("cancel", "Ask this runner to stop its job. Poll status until it has stopped."),
+       ("result", "Read findings, coverage, warnings, local tool log path and usage. Follow next_offset until absent."),
+       ("cancel", "Cancel a review by ID or stop a job owned by this runner. Poll until stopped."),
     ]],
 ]
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -74,6 +77,8 @@ def respond(jobs, method, params):
         if name == "start":
             status = jobs.start(**args)
             return tool_result(status), status["job_id"]
+        if name == "result" and args.keys() == {"job_id", "offset"}:
+            return tool_result(jobs.status(args["job_id"], result=True, offset=args["offset"])), None
         if name not in ("status", "result", "cancel") or args.keys() != {"job_id"}:
             raise ValueError("expected a known job tool and its job_id")
         value = jobs.cancel(args["job_id"]) if name == "cancel" else jobs.status(args["job_id"], result=name == "result")
