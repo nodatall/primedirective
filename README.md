@@ -59,11 +59,11 @@ The skills are composable. `$deliver` is the main orchestration workflow, and se
 
 ### `$delegate-to`
 
-Use `$delegate-to carbon review this plan` or `$delegate-to neon review this plan` for a second opinion in the current chat. Codex gathers the latest plan, notes and relevant code excerpts locally. The bridge sends one high-reasoning request, without tools or automatic retries. Codex checks the findings locally and reports the cost when available.
+Use `$delegate-to carbon review this plan` or `$delegate-to neon review this plan` for a second opinion in the current chat. Codex gathers the latest plan, notes and relevant code excerpts locally. The bridge sends one high-reasoning Antigravity turn without workspace tools or automatic retries. Codex checks the findings locally and reports available token usage.
 
-Use `$delegate-to carbon review PR #123` or `$delegate-to neon review this branch diff` for a diff-first review. Either model can inspect related files in a scoped snapshot over multiple requests. Questions need no checkout. Implementation uses a clean linked worktree. Codex can continue independent work while a job runs and can cancel it on request.
+Use `$delegate-to carbon review PR #123` or `$delegate-to neon review this branch diff` for a diff-first review. Either model can inspect related files in a scoped snapshot over multiple turns. Questions need no checkout. Implementation uses a clean linked worktree. Codex can continue independent work while a job runs and can cancel it on request.
 
-The local bridge uses the bundled OpenCode 2.4.6 CLI on macOS and an active Surplus sign-in. OpenCode Desktop can stay closed. Both routes require the Surplus marketplace through OpenRouter with Protected privacy or higher. [Skill and workflow details](skills/delegate-to/SKILL.md)
+On macOS, install the [Antigravity CLI](https://antigravity.google/docs/cli/headless/) and sign in with `agy`. Check `agy models` for `gemini-4-carbon-high` and `gemini-4-neon-high`. Delegation uses your Antigravity account and quota. No Surplus key or OpenCode installation is required. [Skill and workflow details](skills/delegate-to/SKILL.md)
 
 ### `$orchestrator`
 

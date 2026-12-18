@@ -1,4 +1,4 @@
 interface:
   display_name: "Delegate To"
   short_description: "Delegate a review, question, or fix to Carbon or Neon"
-  default_prompt: "Use $delegate-to carbon review this plan in one request, then verify the findings locally and report them here."
+  default_prompt: "Use $delegate-to carbon review this plan in one Antigravity turn, then verify the findings locally and report them here."

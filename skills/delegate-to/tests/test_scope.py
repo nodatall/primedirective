@@ -123,7 +123,7 @@ class Scope(unittest.TestCase):
             rejected = self.owner.tool("start", **(args | extra))
             if "job_id" in rejected:
                 result = self.terminal(rejected["job_id"])
-                self.assertEqual((result["state"], result["requests"]), ("failed", 0), extra)
+                self.assertEqual((result["state"], result["cli_turns"]), ("failed", 0), extra)
             else:
                 self.assertIn("error", rejected)
 
@@ -137,12 +137,12 @@ class Scope(unittest.TestCase):
         job = self.owner.tool("start", **args)["job_id"]
         result = self.terminal(job)
         self.assertEqual(result["state"], "completed", result)
-        self.assertEqual((result["requests"], result["verified_responses"], result["tools"]), (1, 1, []))
-        self.assertEqual((result["answer"], result["buyer_cost_micro"]), ("fixture", 100))
+        self.assertEqual((result["cli_turns"], result["model_confirmed"], result["tools"]), (1, True, []))
+        self.assertEqual((result["answer"], result["usage"]["total_tokens"]), ("fixture", 100))
         body = json.loads((self.root / "plan-request.json").read_text())
-        self.assertEqual(body["model"], "gemini-4-carbon")
+        self.assertEqual(body["model"], "gemini-4-carbon-high")
         self.assertNotIn("tools", body)
-        packet = body["messages"][-1]["content"]
+        packet = body["prompt"]
         self.assertEqual(packet, "review the draft\n\n--- tracked:2-2 ---\nfirst excerpt\n\n"
                                  "--- tracked:4-4 ---\nlast excerpt\n\n--- plan ---\nlatest proposal\n\n\n"
                                  "--- notes ---\nimplementation notes")
@@ -157,11 +157,11 @@ class Scope(unittest.TestCase):
         job = self.owner.tool("start", target="neon", mode="review", plan_review=True,
                               brief="Inline plan")["job_id"]
         result = self.terminal(job)
-        self.assertEqual((result["state"], result["requests"], result["answer"]), ("incomplete", 1, "fixture"))
-        self.assertEqual(result["buyer_cost_micro"], 100)
+        self.assertEqual((result["state"], result["cli_turns"], result["answer"]), ("incomplete", 1, "fixture"))
+        self.assertEqual(result["usage"]["total_tokens"], 100)
         self.assertEqual(result["packet_bytes"], len("Inline plan"))
 
-    def test_bad_plan_scope_stops_before_any_post(self):
+    def test_bad_plan_scope_stops_before_cli_submission(self):
         (self.repo / "link").symlink_to(self.repo / "other")
         (self.repo / "blob").write_bytes(b"\0binary")
         args = dict(target="carbon", mode="review", plan_review=True, brief="draft",
@@ -176,12 +176,12 @@ class Scope(unittest.TestCase):
                 reply = self.owner.tool("start", **(args | extra))
                 if "job_id" in reply:
                     result = self.terminal(reply["job_id"])
-                    self.assertEqual((result["state"], result["requests"]), ("failed", 0))
+                    self.assertEqual((result["state"], result["cli_turns"]), ("failed", 0))
                 else:
                     self.assertIn("error", reply)
         self.assertFalse((self.root / "plan-request.json").exists())
 
-    def test_cut_off_pr_review_reports_partial_result_cost_and_scope(self):
+    def test_cut_off_pr_review_reports_partial_result_usage_and_scope(self):
         (self.root / "cut-off-review").touch()
         (self.repo / "tracked").write_text("unrelated dirty work\n")
         job = self.owner.tool("start", target="carbon", brief="cut off review", mode="review",
@@ -190,10 +190,11 @@ class Scope(unittest.TestCase):
 
         result = self.terminal(job)
         self.assertEqual(result["state"], "incomplete", result)
-        self.assertEqual(result["incomplete_reason"], "model reached its output limit")
-        self.assertEqual(result["requests"], 1)
-        self.assertEqual(result["buyer_cost_micro"], 100)
-        self.assertEqual(result["billing_receipts"], [{"request_id": "fixture-1", "buyer_cost_micro": 100}])
+        self.assertEqual(result["incomplete_reason"], "Antigravity stopped before the review completed")
+        self.assertEqual(result["cli_turns"], 2)
+        self.assertEqual(result["usage"]["total_tokens"], 100)
+        self.assertNotIn("buyer_cost_micro", result)
+        self.assertNotIn("unpriced_requests", result)
         self.assertTrue(Path(result["review_receipt"]).is_file())
         self.assertIn("+committed", json.loads(result["answer"])[".delegate-review/committed.diff"])
         self.assertEqual((self.repo / "tracked").read_text(), "unrelated dirty work\n")
@@ -366,7 +367,7 @@ handoff.run(Path(sys.argv[1]), sys.argv[2], "commit", tree_id=sys.argv[3], messa
         (self.work / "secret").write_text("ignored at start")
         job = self.owner.tool("start", **self.spec())["job_id"]
         result = self.terminal(job)
-        self.assertEqual((result["state"], result["requests"]), ("failed", 0))
+        self.assertEqual((result["state"], result["cli_turns"]), ("failed", 0))
         (self.work / "secret").unlink()
         job = self.start_impl()
         (self.work / "finish").touch()

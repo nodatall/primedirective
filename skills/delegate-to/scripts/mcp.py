@@ -10,13 +10,13 @@ from targets import TARGETS
 FILE_LIST = {"type": "array", "minItems": 1, "items": {"type": "string"}}
 
 TOOLS = [
-    {"name": "start", "description": "Start an assignment for a named, configured target and return its job ID.",
+    {"name": "start", "description": "Start an Antigravity CLI assignment for the named target and return its job ID.",
      "inputSchema": {"type": "object", "additionalProperties": False,
                      "required": ["target", "mode", "brief"],
                      "properties": {
                          "target": {"type": "string", "enum": list(TARGETS)},
                          "mode": {"type": "string", "enum": ["question", "review", "implement"]},
-                         "plan_review": {"type": "boolean", "description": "Review a plan, skill, workflow or document in one high-effort call without tools. Only with mode review. Omit for code diffs and PRs."},
+                         "plan_review": {"type": "boolean", "description": "Review a plan, skill, workflow or document in one high-effort Antigravity turn without workspace tools. Only with mode review. Omit for code diffs and PRs."},
                          "excerpts": {"type": "array", "minItems": 1,
                                       "description": "Only with plan_review. Inclusive line spans of additional tracked files. Keep these files out of paths.",
                                       "items": {"type": "object", "additionalProperties": False,
@@ -45,7 +45,7 @@ TOOLS = [
        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["job_id"],
                        "properties": {"job_id": {"type": "string"}}}} for name, description in [
        ("status", "Read the job's state and latest progress."),
-       ("result", "Read findings, recorded checks, route evidence and job status."),
+       ("result", "Read findings, recorded checks, CLI model, token usage and job status."),
        ("cancel", "Ask this runner to stop its job. Poll status until it has stopped."),
     ]],
 ]
