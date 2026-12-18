@@ -29,7 +29,7 @@ def build_packet(assignment, snapshot):
     excerpts = assignment.get("excerpts", {})
     for name in assignment.get("paths", []) + assignment.get("untracked", []):
         # A snapshot only materializes regular files. Missing and non-text
-        # inputs must stop the job before the first paid request.
+        # inputs must stop the job before the first CLI turn.
         try:
             text = (Path(snapshot) / name).read_bytes().decode("utf-8")
         except (OSError, UnicodeError) as exc:

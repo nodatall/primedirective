@@ -107,7 +107,7 @@ class Jobs:
             duration = min(duration, 300) if duration is not None else 300
         started = self.clock()
         limit = 12 if self.smoke else None
-        spec.update(request_limit=1 if spec.get("plan_review") else limit,
+        spec.update(turn_limit=1 if spec.get("plan_review") else limit,
                     deadline=None if duration is None else started + duration)
         job_id = secrets.token_hex(16)
         directory = self.root / job_id
@@ -189,6 +189,7 @@ class Jobs:
                 worker.stdin.close()
                 del self.owned[job_id]
         if result and state["state"] not in PENDING and state["mode"] == "review":
+            # Preserve old metered results. CLI turns aren't provider requests.
             if "buyer_cost_micro" not in state and state.get("requests"):
                 costs = [row["buyer_cost_micro"] for row in state.get("billing_receipts", [])
                          if "buyer_cost_micro" in row]
@@ -271,7 +272,7 @@ def supervise(directory, started, *, clock=time.monotonic, engine_script=None, g
         try:
             record("stopping")
         except OSError:
-            # A full disk must not leave the relay or worker running.
+            # A full disk must not leave the CLI or worker running.
             pass
         try:
             if engine is not None:

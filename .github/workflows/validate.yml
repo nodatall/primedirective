@@ -21,6 +21,8 @@ jobs:
         run: python3 -B -m unittest discover -s skills/delegate-to/tests -v
       - name: Check Deliver workflows
         run: python3 -B -m unittest discover -s skills/deliver/tests -v
+      - name: Check repo hygiene in temporary checkouts
+        run: python3 -B -m unittest discover -s skills/repo-hygiene/tests -v
       - name: Validate Codex installer idempotence
         run: |
           export HOME="$RUNNER_TEMP/home"

@@ -49,8 +49,8 @@ class JobProcesses:
                 for pid, state in [row.split()] if not state.startswith("Z") and self.contains(int(pid))]
 
     def stop(self, process):
-        # An OpenCode shell may start a new group or session, fork and outlive
-        # its parent. Rescan after delivery, including on normal CLI completion.
+        # A sandboxed shell may start a new session and outlive its parent.
+        # Rescan after delivery, including on normal CLI completion.
         if process.poll() is None:
             try:
                 os.killpg(process.pid, signal.SIGKILL)

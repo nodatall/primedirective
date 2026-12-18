@@ -1,17 +1,8 @@
-"""Trusted model routes on the Surplus marketplace. Callers select only an alias."""
-
-from typing import NamedTuple
-
-
-class Target(NamedTuple):
-    model: str
-    provider_family: str
-    review_effort: str
-
+"""Exact high-effort slugs from agy models. Callers select only an alias."""
 
 TARGETS = {
-    "neon": Target(model="gemini-4-neon", provider_family="openrouter", review_effort="high"),
-    "carbon": Target(model="gemini-4-carbon", provider_family="openrouter", review_effort="high"),
+    "neon": "gemini-4-neon-high",
+    "carbon": "gemini-4-carbon-high",
 }
 
 

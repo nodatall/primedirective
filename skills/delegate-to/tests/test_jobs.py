@@ -1,4 +1,4 @@
-"""Exercise the stdio job controls and local relay without a provider credential."""
+"""Exercise the stdio job controls and simulated Antigravity CLI without a provider credential."""
 
 import json
 import os
@@ -100,7 +100,7 @@ class Lifecycle(unittest.TestCase):
         self.until(lambda: (one / "ready").exists() and (two / "ready").exists())
         self.advance(7200)
         self.until(lambda: self.owner.tool("status", job_id=first)["elapsed_seconds"] >= 7200)
-        self.assertEqual(self.owner.tool("status", job_id=first)["requests"], 14)
+        self.assertEqual(self.owner.tool("status", job_id=first)["cli_turns"], 14)
         self.assertEqual(self.owner.tool("status", job_id=second)["state"], "running")
         observing = self.bridge()
         self.assertIn("another live runner", observing.tool("cancel", job_id=second)["error"])
@@ -118,7 +118,7 @@ class Lifecycle(unittest.TestCase):
         result = self.terminal(third, observing)
         self.assertEqual(result["state"], "completed", result)
         self.assertEqual(result["answer"].strip(), "fixture answer")
-        self.assertEqual(result["verified_responses"], 14)
+        self.assertEqual(result["cli_turns"], 15)
         self.stopped(three)
 
     def test_cancel_and_completion_race(self):
@@ -151,12 +151,13 @@ class Lifecycle(unittest.TestCase):
                          {"status", "result"})
         for fields in ({"target": "unknown"}, {"duration_seconds": -1}, {"workspace": 3}, {"mode": "other"}):
             self.assertIn("error", bridge.tool("start", **({"target": "neon", "mode": "question", "brief": "x"} | fields)))
-        start = bridge.tool("start", target="neon", mode="question", brief="fixture", duration_seconds=3600)
+        job, _ = self.start("smoke", owner=bridge, duration_seconds=3600)
+        start = bridge.tool("status", job_id=job)
         self.assertEqual(start["duration_seconds"], 300)
         result = self.terminal(start["job_id"], bridge)
         self.assertEqual(result["state"], "failed", result)
-        self.assertEqual(result["requests"], 12)
-        self.assertEqual(result["error"], "job model request limit reached")
+        self.assertEqual(result["cli_turns"], 12)
+        self.assertEqual(result["error"], "job CLI turn limit reached")
         timed, workspace = self.start("paid-deadline", owner=bridge, brief="one call")
         self.until(lambda: (workspace / "ready").exists())
         self.advance(301)

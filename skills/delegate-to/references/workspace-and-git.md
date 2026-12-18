@@ -12,7 +12,7 @@ To review local code edits, set `working_copy: true` and use the current HEAD as
 
 ## Plan review
 
-The same single-request path applies to reviews of skills, workflows and other documents. Set `plan_review: true` and substitute the document under review for the plan below. Include the entry point, relevant linked rules and any necessary supporting excerpts. Select each input once and give the reviewer a short brief with the scope, checks already run, and requested findings. Report omitted scope. Do not send a diff or start a coding agent for a text critique.
+The same single-turn path applies to reviews of skills, workflows and other documents. Set `plan_review: true` and substitute the document under review for the plan below. Include the entry point, relevant linked rules and any necessary supporting excerpts. Select each input once and give the reviewer a short brief with the scope, checks already run, and requested findings. Report omitted scope. Do not send a diff or start a coding agent for a text critique.
 
 Read the latest plan and linked implementation notes locally. Use [the external review context rules](../../shared/references/analysis/external-review-context.md). Select evidence yourself. The model cannot fetch missing files. Keep previous reviewers' conclusions out of an independent review.
 
