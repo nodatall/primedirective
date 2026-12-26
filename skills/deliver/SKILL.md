@@ -147,7 +147,7 @@ In `--fast` mode, mention the skipped initial pause. In all modes stop for:
 
 ### 5. Implement The Whole Plan
 
-Start only from the canonical approved execution plan. At approval or the initial waiver, capture its fingerprint per Deliver evidence in `skills/shared/references/execution/finalization-gate.md`. Choose the next unchecked item in file order unless evidence makes another order clearly better; update the plan before changing order.
+Start only from the canonical approved execution plan. At approval or the initial waiver, capture its fingerprint per Deliver evidence in `skills/shared/references/execution/finalization-gate.md`. Respect dependencies and explicit sequencing. Use plan order to prioritize ready, unassigned items.
 
 Read the relevant linked implementation notes before implementing each item. Update findings when implementation disproves them, keeping scope changes and unresolved decisions in the plan.
 
@@ -155,18 +155,24 @@ Before adding logic, find where the behavior is decided today and how callers us
 
 The parent may implement directly without a packet only for an unambiguous, low-risk mechanical edit with one precise check, such as correcting a known typo. If judgment, behavior or wider validation is involved, use a worker. Stop direct work if the assumption fails. Refinement, requested reviews, approval rules and final review still apply.
 
-For all other work, including substantive repairs, assign one worker at a time with `skills/deliver/references/worker-packet.md`. Only read-only discovery or review may run in parallel. Use an active-step note only when helpful.
+For all other work, including substantive repairs, give each worker a bounded assignment using `skills/deliver/references/worker-packet.md`. Use an active-step note only when helpful.
+
+Run independent items in parallel when it saves time. Unless the user restricts delegation, implementation approval or the initial `--fast` waiver covers in-thread workers without another prompt. The parent chooses how many to run within the available budget and host limits. Read-only discovery and independent reviews may also run in parallel where their protocols allow.
+
+Give each file and mutable resource one writer at a time. Serialize overlapping edits, checks that share mutable state and work that needs another worker’s unfinished result. If a conflict appears, pause the affected work and resolve ownership. On resume, check active assignments and existing edits before reassigning anything.
 
 On hosts without delegation, implement locally with the same scope and checks. Disclose the limitation. Never waive a required independent review.
 
 When tests may change, decide `test_disposition` and record the rationale under Deliver Test Value in `skills/shared/references/review/finding-disposition.md` before assigning or keeping permanent coverage.
 
-After each useful item:
+The parent integrates one result at a time.
 
 1. Verify the result under Verify Each Change below, including any worker evidence.
 2. Inspect the index and commit only the useful item or tightly coupled group. Use path-specific commits for wholly owned files when unrelated changes are staged. Preserve unrelated staged and unstaged edits. Stop if ownership overlaps and cannot be separated safely. Never create an empty commit.
 3. Check off the item and update later plan items only when evidence changes the right path. Keep the plan readable and omit routine transcripts and commit SHAs.
-4. After every useful commit or plan update, reopen the whole plan and start the next unchecked item.
+4. After every useful commit or plan update, reopen the whole plan, recheck active assignments and start any newly ready work.
+
+Before final review or a repair rereview, wait for all writers to finish, inspect the combined diff and rerun checks affected by integration.
 
 Execution scope is the entire unchecked remainder of `tasks/execution-plan-<plan-key>.md`, not one phase. Do not send a recap or handoff while in-scope items remain. A completed phase, passing check, or useful commit is not a stopping point. After the final checkbox, continue directly through final review, authorized repairs, archive, closeout commit, and finalization.
 

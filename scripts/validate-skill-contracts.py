@@ -907,13 +907,14 @@ def validate_deliver_review_proportionality(errors: list[str]) -> None:
 
     check_section(errors, "PD-DELIVER-VERIFICATION", deliver, "### 5. Implement The Whole Plan", (
         "mechanical", "worker-packet.md", "finding-disposition.md", "test_disposition", "Verify Each Change",
+        "independent items in parallel", "one writer", "combined diff",
     ))
     check_section(errors, "PD-DELIVER-VERIFICATION", deliver, "### 6. Verify Each Change", (
         "parser", "downstream", "lifecycle", "waiters", "lock", "recovery", "verification-pivot.md",
     ))
     check_section(errors, "PD-DELIVER-VERIFICATION", packet, "# Deliver Worker Packet", (
         "agent-routing.md", "../SKILL.md#6-verify-each-change",
-        "parser", "lifecycle", "test_disposition",
+        "mutable resources", "parser", "lifecycle", "test_disposition",
     ))
 
     code = "PD-DELIVER-REVIEW-PROPORTIONALITY"

@@ -35,9 +35,9 @@ With `collaboration.spawn_agent`, per-agent overrides use `model` and `reasoning
 
 In that tool, omitting `fork_turns` or using `"all"` inherits the parent's model and reasoning and disallows overrides. When full-history inheritance is necessary, omit overrides and record the actual route as inherited. Other hosts may expose different options; use their current schema rather than assuming these argument names work everywhere. If an effective setting is pinned by a custom agent, respect it and do not claim a requested override took effect.
 
-If a selected model or level becomes unavailable, choose another supported route that meets the capability floor and user constraints. If overrides are unavailable, use supported inheritance and record the limitation. If delegation is unavailable, apply [Deliver’s implementation limits](../SKILL.md#5-implement-the-whole-plan). Do not present inherited or unverified settings as a successful model switch.
+If a selected model or level becomes unavailable, choose another supported route that meets the capability floor and user constraints. If overrides are unavailable, use supported inheritance and record the limitation. Do not present inherited or unverified settings as a successful model switch.
 
-Model selection does not change ownership or concurrency: implementation workers remain sequential, and reviewers must be independent of whoever implemented the change, including the parent. Use follow-up messages to steer an existing worker; changing its model requires a new assignment when the tool has no setting-change operation.
+Follow [Deliver’s implementation rules](../SKILL.md#5-implement-the-whole-plan) for ownership, concurrency and hosts without delegation. Reviewers must be independent of everyone who implemented the change, including the parent. Use follow-up messages to steer an existing worker. If the tool cannot change its model, start a new assignment after ending the previous one.
 
 ## Escalate From Evidence
 

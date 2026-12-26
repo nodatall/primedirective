@@ -98,7 +98,9 @@ Deliver refines the plan and repeats review after material changes. Cosmetic edi
 
 A reply answers the pending question. Approving proposed plan edits allows those edits and a fresh review. A clean plan review still needs separate implementation approval. On resume, Deliver checks the reviewed plan and linked notes, keeps the requested gates and cleanup mode, and seeks fresh approval for material changes.
 
-After authorization, the parent can handle an obvious low-risk mechanical edit directly when one precise check proves it. Everything else goes to one implementation worker at a time. Only read-only discovery or review can run in parallel. The parent verifies each result, commits useful progress and updates the plan. Even a typo gets refinement, requested reviews and final review by an independent reviewer. Hosts without delegation must disclose local execution and self-review, and stop if a requested review requires an independent agent.
+After implementation approval or the initial `--fast` waiver, Deliver runs independent items in parallel when it saves time. The parent chooses the number of in-thread workers within your instructions, budget and host limits. No extra approval is needed. Work that depends on unfinished changes or writes to the same files or shared state runs in sequence.
+
+The parent can handle an obvious low-risk mechanical edit directly when one precise check proves it. Otherwise workers implement the changes. The parent integrates and verifies each result, commits useful progress and updates the plan. Even a typo gets refinement, requested reviews and final review by an independent reviewer. Hosts without delegation must disclose local execution and self-review, and stop if a requested review requires an independent agent.
 
 Deliver chooses each agent’s model and reasoning effort from the available options according to difficulty, role and user constraints. It records the choice and reason in the brief and keeps the parent model unchanged.
 
