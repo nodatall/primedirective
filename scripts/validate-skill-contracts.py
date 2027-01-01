@@ -653,11 +653,19 @@ def validate_deliver_terminal_gate(errors: list[str]) -> None:
     gates = check_section(errors, "PD-DELIVER-TERMINAL-GATE", deliver, "### 3. Run Optional Gates", (
         "--deep-research", "research-plan-<plan-key>.md", "evidence_bar_met: yes",
         "--pro-analysis", "pro-analysis-<plan-key>.md", "pro_synthesis_complete: yes",
-        "--neon-analysis", "--carbon-analysis", "references/model-analysis.md",
+        "--neon-analysis", "--carbon-analysis", "references/model-analysis.md", "explicitly selects for this run",
         "`pending`", "plan_revision", "notes_revisions", "job ID", "waiver",
     ))
     check_section(errors, "PD-DELIVER-MODEL-ANALYSIS", deliver, "## Files", (
         "tasks/tmp/neon-analysis-<plan-key>.md", "tasks/tmp/carbon-analysis-<plan-key>.md",
+    ))
+    model_analysis = (ROOT / "skills/deliver/references/model-analysis.md").read_text()
+    check_section(errors, "PD-DELIVER-MODEL-ANALYSIS", model_analysis, "# Deliver model analysis", (
+        "`--neon-analysis` | `neon`", "`--carbon-analysis` | `carbon`",
+        "explicitly authorizes", "one read-only review", "Google Gemini", "Antigravity",
+        "linked implementation notes", "relevant source excerpts", "private repository material",
+        "secrets", "credentials", "unrelated", "plan_review: true", "without workspace tools",
+        "without a separate confirmation", "Codex approval",
     ))
     if gates.find("evidence_bar_met: yes") > gates.find("pro_synthesis_complete: yes"):
         fail(errors, "PD-DELIVER-TERMINAL-GATE", "research must precede Pro analysis")

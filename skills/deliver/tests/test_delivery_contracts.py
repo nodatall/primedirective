@@ -29,6 +29,9 @@ pending_decision
         for file, omitted, expected in (
             ("shared/references/review/finding-disposition.md", None, None),
             ("deliver/SKILL.md", "skills/deliver/references/no-artifacts.md", "PD-DELIVER-CLEANUP"),
+            ("deliver/SKILL.md", "explicitly selects for this run", "PD-DELIVER-TERMINAL-GATE"),
+            ("deliver/references/model-analysis.md", "explicitly authorizes", "PD-DELIVER-MODEL-ANALYSIS"),
+            ("deliver/references/model-analysis.md", "Codex approval", "PD-DELIVER-MODEL-ANALYSIS"),
             ("deliver/references/no-artifacts.md", "skills/shared/references/execution/finalization-gate.md", "PD-DELIVER-CLEANUP"),
             ("deliver/references/worker-packet.md", "../SKILL.md#6-verify-each-change", "PD-DELIVER-VERIFICATION"),
             ("deliver/SKILL.md", "skills/deliver/references/worker-packet.md", "PD-DELIVER-VERIFICATION"),
